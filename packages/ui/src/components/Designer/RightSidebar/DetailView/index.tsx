@@ -16,7 +16,7 @@ import { Menu } from 'lucide-react';
 import { I18nContext, PluginsRegistry, OptionsContext } from '../../../../contexts.js';
 import { debounce } from '../../../../helper.js';
 import { DESIGNER_CLASSNAME } from '../../../../constants.js';
-import { theme, Typography, Button, Divider } from 'antd';
+import { theme, Typography, Button, Divider, Tooltip } from 'antd';
 import AlignWidget from './AlignWidget.js';
 import WidgetRenderer from './WidgetRenderer.js';
 import ButtonGroupWidget from './ButtonGroupWidget.js';
@@ -41,6 +41,7 @@ type DetailViewProps = Pick<
   | 'changeSchemas'
   | 'activeElements'
   | 'deselectSchema'
+  | 'onMoveLayer'
 > & {
   activeSchema: SchemaForUI;
 };
@@ -51,7 +52,8 @@ const getElementIds = (elements: HTMLElement[]) => elements.map(({ id }) => id);
 const DetailView = (props: DetailViewProps) => {
   const { token } = theme.useToken();
 
-  const { schemasList, changeSchemas, deselectSchema, activeSchema, pageSize, basePdf } = props;
+  const { schemasList, changeSchemas, deselectSchema, activeSchema, pageSize, basePdf, onMoveLayer } =
+    props;
   const formInstance = useForm();
   // form-render returns a new wrapper each render; keep one so schema updates do not reset focused fields.
   const formRef = useRef(formInstance);
@@ -351,6 +353,7 @@ const DetailView = (props: DetailViewProps) => {
             span: 8,
             min: 0,
             max: pageSize.width,
+            props: { step: 0.5 },
             rules: [
               {
                 validator: (_: unknown, value: number) => validatePosition(_, value, 'x'),
@@ -366,6 +369,7 @@ const DetailView = (props: DetailViewProps) => {
             span: 8,
             min: 0,
             max: pageSize.height,
+            props: { step: 0.5 },
             rules: [
               {
                 validator: (_: unknown, value: number) => validatePosition(_, value, 'y'),
@@ -381,7 +385,7 @@ const DetailView = (props: DetailViewProps) => {
         widget: 'inputNumber',
         required: true,
         span: 6,
-        props: { min: 0, max: maxWidth },
+        props: { min: 0, max: maxWidth, step: 0.5 },
         rules: [
           {
             validator: (_: unknown, value: number) => validatePosition(_, value, 'width'),
@@ -395,7 +399,7 @@ const DetailView = (props: DetailViewProps) => {
         widget: 'inputNumber',
         required: true,
         span: 6,
-        props: { min: 0, max: maxHeight },
+        props: { min: 0, max: maxHeight, step: 0.5 },
         rules: [
           {
             validator: (_: unknown, value: number) => validatePosition(_, value, 'height'),
@@ -504,6 +508,41 @@ const DetailView = (props: DetailViewProps) => {
           {typedI18n('editField')}
         </Text>
       </SidebarHeader>
+      <div style={{ padding: '8px 16px 0' }}>
+        <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6 }}>Katman</div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <Tooltip title="Ctrl+Shift+]">
+            <Button size="small" aria-label="En öne getir" onClick={() => onMoveLayer('front')}>
+              En öne
+            </Button>
+          </Tooltip>
+          <Tooltip title="Ctrl+]">
+            <Button size="small" aria-label="Bir öne" onClick={() => onMoveLayer('forward')}>
+              Öne
+            </Button>
+          </Tooltip>
+          <Tooltip title="Ctrl+[">
+            <Button size="small" aria-label="Bir arkaya" onClick={() => onMoveLayer('backward')}>
+              Arkaya
+            </Button>
+          </Tooltip>
+          <Tooltip title="Ctrl+Shift+[">
+            <Button size="small" aria-label="En arkaya gönder" onClick={() => onMoveLayer('back')}>
+              En arkaya
+            </Button>
+          </Tooltip>
+        </div>
+        <div style={{ color: '#6b7280', fontSize: 11, marginTop: 4 }}>
+          Öndeki öğe diğerlerinin üstünde çizilir.
+        </div>
+      </div>
+      {activeSchema.readOnly &&
+        (activeSchema.type === 'text' || activeSchema.type === 'multiVariableText') &&
+        (activeSchema.content || '').includes('{') && (
+          <div style={{ color: '#6b7280', fontSize: 12, padding: '4px 16px 0' }}>
+            İçerik: {activeSchema.content}
+          </div>
+        )}
       <SidebarBody>
         <FormRenderComponent
           form={form}
@@ -519,6 +558,7 @@ const DetailView = (props: DetailViewProps) => {
 
 const propsAreUnchanged = (prevProps: DetailViewProps, nextProps: DetailViewProps) => {
   return (
+    prevProps.onMoveLayer === nextProps.onMoveLayer &&
     JSON.stringify(prevProps.activeSchema) === JSON.stringify(nextProps.activeSchema) &&
     JSON.stringify(getElementIds(prevProps.activeElements)) ===
       JSON.stringify(getElementIds(nextProps.activeElements))

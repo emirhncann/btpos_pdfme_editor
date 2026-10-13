@@ -82,7 +82,13 @@ import {
   applyInternalLinkAnnotations,
 } from './helper.js';
 import { PAGE_SIZE_PRESETS, detectPaperSize, resolvePageSize } from './pageSize.js';
-import { getDynamicTemplate } from './dynamicTemplate.js';
+import {
+  DYNAMIC_HEIGHT_PAGE_MM,
+  expandBlankPdfForDynamicHeight,
+  fitBlankPdfToContent,
+  getDynamicTemplate,
+  isThermalRollPdf,
+} from './dynamicTemplate.js';
 import { createDynamicLayoutSplitRange, getDynamicLayoutSplitRange } from './splitRange.js';
 import { replacePlaceholders } from './expression.js';
 import { pluginRegistry } from './pluginRegistry.js';
@@ -110,6 +116,10 @@ export {
   getInputFromTemplate,
   isBlankPdf,
   getDynamicTemplate,
+  DYNAMIC_HEIGHT_PAGE_MM,
+  isThermalRollPdf,
+  expandBlankPdfForDynamicHeight,
+  fitBlankPdfToContent,
   replacePlaceholders,
   checkFont,
   checkInputs,

@@ -357,3 +357,36 @@ export const getDynamicTemplate = async (
 
   return { basePdf, schemas: resultPages };
 };
+
+/** Sayfa bölünmesini engellemek için kullanılan üst sınır (mm). */
+export const DYNAMIC_HEIGHT_PAGE_MM = 10000;
+
+const THERMAL_ROLL_WIDTHS_MM = [58, 80];
+
+/** 58/80 mm rulo fiş. Kısa etiket boyutları (yükseklik < 100 mm) buna girmez. */
+export const isThermalRollPdf = (basePdf: BasePdf): boolean => {
+  if (!isBlankPdf(basePdf)) return false;
+  const isRollWidth = THERMAL_ROLL_WIDTHS_MM.some((width) => Math.abs(basePdf.width - width) <= 0.5);
+  return isRollWidth && basePdf.height >= 100;
+};
+
+export const expandBlankPdfForDynamicHeight = (template: Template): Template => {
+  if (!isBlankPdf(template.basePdf)) return template;
+  if (template.basePdf.height >= DYNAMIC_HEIGHT_PAGE_MM) return template;
+  return {
+    ...template,
+    basePdf: { ...template.basePdf, height: DYNAMIC_HEIGHT_PAGE_MM },
+  };
+};
+
+export const fitBlankPdfToContent = (template: Template): Template => {
+  if (!isBlankPdf(template.basePdf)) return template;
+  const elements = [...template.schemas.flat(), ...(template.basePdf.staticSchema ?? [])];
+  if (elements.length === 0) return template;
+  const contentBottom = Math.max(...elements.map((schema) => schema.position.y + schema.height));
+  const bottomPad = template.basePdf.padding?.[2] ?? 0;
+  return {
+    ...template,
+    basePdf: { ...template.basePdf, height: Math.max(contentBottom + bottomPad, 1) },
+  };
+};

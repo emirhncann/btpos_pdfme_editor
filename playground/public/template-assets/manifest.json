@@ -8,9 +8,10 @@
       "path": "thermal-receipt/template.json",
       "thumbnailPath": "thermal-receipt/thumbnail.png",
       "pageCount": 1,
-      "fieldCount": 14,
+      "fieldCount": 17,
       "schemaTypes": [
         "line",
+        "product-list",
         "table",
         "text"
       ],

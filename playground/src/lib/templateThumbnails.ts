@@ -20,7 +20,7 @@ export const createTemplateThumbnailDataUrl = async (
   ]);
   const pdf = await generate({
     inputs: inputs ?? getInputFromTemplate(template),
-    options: { font: getFontsData() },
+    options: { font: await getFontsData() },
     plugins: getPlugins(),
     template,
   });

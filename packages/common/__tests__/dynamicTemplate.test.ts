@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { getDynamicTemplate } from '../src/dynamicTemplate.js';
+import {
+  expandBlankPdfForDynamicHeight,
+  fitBlankPdfToContent,
+  getDynamicTemplate,
+  isThermalRollPdf,
+} from '../src/dynamicTemplate.js';
 import { Template, Schema, Font } from '../src/index.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -544,6 +549,61 @@ describe('getDynamicTemplate', () => {
       expect(table!.height).toBe(40);
       // Text should be pushed down: original y=30 + (40-10) offset = 60
       expect(text!.position.y).toBe(60);
+    });
+  });
+
+  describe('dynamicHeight roll', () => {
+    test('keeps content that exceeds the design page on a single page, then fits height', async () => {
+      const roll: Template = {
+        schemas: [
+          [
+            {
+              name: 'a',
+              content: 'a',
+              type: 'a',
+              position: { x: 0, y: 10 },
+              width: 70,
+              height: 10,
+            },
+            {
+              name: 'b',
+              content: 'b',
+              type: 'b',
+              position: { x: 0, y: 25 },
+              width: 70,
+              height: 10,
+            },
+          ],
+        ],
+        basePdf: { width: 80, height: 100, padding: [10, 0, 5, 0] },
+      };
+
+      expect(isThermalRollPdf(roll.basePdf)).toBe(true);
+
+      const expanded = expandBlankPdfForDynamicHeight(roll);
+      const dynamicTemplate = await getDynamicTemplate({
+        template: expanded,
+        input: {},
+        options: { font: getSampleFont() },
+        _cache: new Map(),
+        getDynamicHeights: async (_value: string, args: { schema: Schema }) => {
+          if (args.schema.name === 'a') return [40, 40, 40, 40];
+          return [args.schema.height];
+        },
+      });
+      const fitted = fitBlankPdfToContent(dynamicTemplate);
+
+      expect(fitted.schemas).toHaveLength(1);
+      expect(fitted.schemas[0].map((schema) => schema.name)).toEqual(['a', 'b']);
+      expect(fitted.schemas[0][0].height).toBe(160);
+      if (!('height' in fitted.basePdf)) throw new Error('expected blank pdf');
+      expect(fitted.basePdf.height).toBe(fitted.schemas[0][1].position.y + fitted.schemas[0][1].height + 5);
+      expect(fitted.basePdf.height).toBeLessThan(1000);
+    });
+
+    test('does not treat a short label as a thermal roll', () => {
+      expect(isThermalRollPdf({ width: 50, height: 30, padding: [0, 0, 0, 0] })).toBe(false);
+      expect(isThermalRollPdf({ width: 210, height: 297, padding: [0, 0, 0, 0] })).toBe(false);
     });
   });
 });

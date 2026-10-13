@@ -5,6 +5,7 @@
 /packages/common/src/version.ts
 .cache
 dist
+/dist-btpos/
 coverage/
 *.tsbuildinfo
 

@@ -26,11 +26,11 @@ import PluginIcon from '../../PluginIcon.js';
 const SelectableSortableContainer = (
   props: Pick<
     SidebarProps,
-    'schemas' | 'onEdit' | 'onSortEnd' | 'hoveringSchemaId' | 'onChangeHoveringSchemaId'
+    'schemas' | 'onEdit' | 'onSortEnd' | 'hoveringSchemaId' | 'onChangeHoveringSchemaId' | 'onMoveLayer'
   >,
 ) => {
   const { token } = theme.useToken();
-  const { schemas, onEdit, onSortEnd, hoveringSchemaId, onChangeHoveringSchemaId } = props;
+  const { schemas, onEdit, onSortEnd, hoveringSchemaId, onChangeHoveringSchemaId, onMoveLayer } = props;
   const [selectedSchemas, setSelectedSchemas] = useState<SchemaForUI[]>([]);
   const [dragOverlaidItems, setClonedItems] = useState<SchemaForUI[] | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -152,6 +152,7 @@ const SelectableSortableContainer = (
                 onSelect={onSelectionChanged}
                 onMouseEnter={() => onChangeHoveringSchemaId(schema.id)}
                 onMouseLeave={() => onChangeHoveringSchemaId(null)}
+                onMoveLayer={onMoveLayer}
               />
             ))}
           </ul>

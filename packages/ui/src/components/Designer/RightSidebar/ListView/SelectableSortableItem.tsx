@@ -1,10 +1,11 @@
 import React, { useContext } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { SchemaForUI } from '@pdfme/common';
+import type { LayerMove } from '../../../../types.js';
 import { PluginsRegistry, I18nContext } from '../../../../contexts.js';
 import Item from './Item.js';
 import { useMountStatus } from '../../../../hooks.js';
-import { theme } from 'antd';
+import { Button, theme } from 'antd';
 import PluginIcon from '../../PluginIcon.js';
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
   schemas: SchemaForUI[];
   onMouseEnter: () => void;
   onMouseLeave: () => void;
+  onMoveLayer?: (dir: LayerMove, schemaId?: string) => void;
 }
 const SelectableSortableItem = ({
   isSelected,
@@ -26,6 +28,7 @@ const SelectableSortableItem = ({
   schemas,
   onMouseEnter,
   onMouseLeave,
+  onMoveLayer,
 }: Props) => {
   const { token } = theme.useToken();
 
@@ -74,6 +77,18 @@ const SelectableSortableItem = ({
       title={title}
       required={schema.required}
       readOnly={schema.readOnly}
+      actions={
+        onMoveLayer ? (
+          <span style={{ display: 'flex', gap: 4, flexShrink: 0 }} onClick={(event) => event.stopPropagation()}>
+            <Button size="small" aria-label="Öne" onClick={() => onMoveLayer('forward', schema.id)}>
+              Öne
+            </Button>
+            <Button size="small" aria-label="Arkaya" onClick={() => onMoveLayer('backward', schema.id)}>
+              Arkaya
+            </Button>
+          </span>
+        ) : undefined
+      }
       style={{ ...selectedStyle, ...style }}
       dragging={isDragging}
       sorting={isSorting}

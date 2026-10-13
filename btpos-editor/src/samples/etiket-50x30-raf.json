@@ -1,0 +1,28 @@
+{
+  "basePdf": { "width": 50, "height": 30, "padding": [0, 0, 0, 0] },
+  "schemas": [[
+    { "name": "ad", "type": "text", "readOnly": true, "content": "{product.name}",
+      "position": { "x": 2, "y": 1.5 }, "width": 46, "height": 7.5,
+      "fontSize": 8, "lineHeight": 1.05, "alignment": "left", "verticalAlignment": "top",
+      "fontColor": "#000000", "characterSpacing": 0 },
+    { "name": "fiyat", "type": "text", "readOnly": true, "content": "{product.price_int}",
+      "position": { "x": 2, "y": 9 }, "width": 33, "height": 10,
+      "fontSize": 26, "lineHeight": 1, "alignment": "right", "verticalAlignment": "middle",
+      "fontColor": "#000000", "characterSpacing": 0 },
+    { "name": "kurus", "type": "text", "readOnly": true, "content": ",{product.price_dec} ₺",
+      "position": { "x": 35, "y": 10 }, "width": 13, "height": 5,
+      "fontSize": 9, "lineHeight": 1, "alignment": "left", "verticalAlignment": "top",
+      "fontColor": "#000000", "characterSpacing": 0 },
+    { "name": "birim", "type": "text", "readOnly": true, "content": "/ {product.unit}",
+      "position": { "x": 35, "y": 15 }, "width": 13, "height": 4,
+      "fontSize": 6, "lineHeight": 1, "alignment": "left", "verticalAlignment": "top",
+      "fontColor": "#000000", "characterSpacing": 0 },
+    { "name": "product.barcode", "type": "ean13", "content": "8690000000012",
+      "position": { "x": 2, "y": 19.5 }, "width": 30, "height": 9.5,
+      "backgroundColor": "#ffffff", "barColor": "#000000", "includetext": true },
+    { "name": "alt", "type": "text", "readOnly": true, "content": "{product.code}\n{print.date}",
+      "position": { "x": 33, "y": 21 }, "width": 15, "height": 7,
+      "fontSize": 5.5, "lineHeight": 1.2, "alignment": "right", "verticalAlignment": "bottom",
+      "fontColor": "#000000", "characterSpacing": 0 }
+  ]]
+}

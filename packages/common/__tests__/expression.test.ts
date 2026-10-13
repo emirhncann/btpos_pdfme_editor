@@ -15,6 +15,20 @@ describe('replacePlaceholders', () => {
     expect(result).toBe('Hello, Alice!');
   });
 
+  it('resolves dotted placeholders from nested objects', () => {
+    const content = 'Fiş: {sales.receipt_no}';
+    const variables = { sales: { receipt_no: '000123' } };
+    const result = replacePlaceholders({ content, variables, schemas: [] });
+    expect(result).toBe('Fiş: 000123');
+  });
+
+  it('does not resolve a flat dotted key', () => {
+    const content = 'Fiş: {sales.receipt_no}';
+    const variables = { 'sales.receipt_no': '000123' };
+    const result = replacePlaceholders({ content, variables, schemas: [] });
+    expect(result).toBe('Fiş: {sales.receipt_no}');
+  });
+
   it('should evaluate expressions within placeholders', () => {
     const content = 'The sum is {1 + 2}.';
     const result = replacePlaceholders({ content, variables: {}, schemas: [] });

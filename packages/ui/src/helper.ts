@@ -105,6 +105,7 @@ const copyMac = 'command+c';
 const pasteWin = 'ctrl+v';
 const pasteMac = 'command+v';
 const redoWin = 'ctrl+y';
+const redoWinShift = 'ctrl+shift+z';
 const redoMac = 'shift+command+z';
 const undoWin = 'ctrl+z';
 const undoMac = 'command+z';
@@ -130,6 +131,7 @@ const keys = [
   pasteWin,
   pasteMac,
   redoWin,
+  redoWinShift,
   redoMac,
   undoWin,
   undoMac,
@@ -187,13 +189,17 @@ export const initShortCuts = (arg: {
       case pasteMac:
         arg.paste();
         break;
-      case redoWin:
-      case redoMac:
-        arg.redo();
-        break;
       case undoWin:
       case undoMac:
+        if (e.shiftKey) break;
+        e.preventDefault();
         arg.undo();
+        break;
+      case redoWin:
+      case redoWinShift:
+      case redoMac:
+        e.preventDefault();
+        arg.redo();
         break;
       case saveWin:
       case saveMac:
@@ -376,7 +382,7 @@ export const moveCommandToChangeSchemasArg = (props: {
 }) => {
   const { command, activeSchemas, isShift, pageSize } = props;
   const key = command === 'up' || command === 'down' ? 'y' : 'x';
-  const num = isShift ? 0.1 : 1;
+  const num = isShift ? 5 : 0.5;
 
   const getValue = (as: SchemaForUI) => {
     let value = 0;

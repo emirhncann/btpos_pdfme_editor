@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { BLANK_PDF, PAGE_SIZE_PRESETS, type SchemaForUI, type Template } from '@pdfme/common';
 import * as converter from '@pdfme/converter';
 import * as helper from '../src/helper';
-import { useInitEvents, useUIPreProcessor } from '../src/hooks';
+import { useInitEvents, useUIPreProcessor, type HistoryEntry } from '../src/hooks';
 
 vi.mock('@pdfme/converter', () => ({
   pdf2size: vi.fn(),
@@ -93,13 +93,18 @@ test('useInitEvents paste ignores missing DOM nodes instead of storing null acti
   const schemasList = [[schema]];
   const changeSchemas = vi.fn();
   const commitSchemas = vi.fn();
+  const onChangeTemplate = vi.fn();
   const removeSchemas = vi.fn();
   const onSaveTemplate = vi.fn();
   const setSchemasList = vi.fn();
+  const setBasePdf = vi.fn();
   const onEdit = vi.fn();
   const onEditEnd = vi.fn();
-  const past = { current: [] as SchemaForUI[][] };
-  const future = { current: [] as SchemaForUI[][] };
+  const past = { current: [] as HistoryEntry[] };
+  const future = { current: [] as HistoryEntry[] };
+  const schemasListRef = { current: schemasList };
+  const basePdfRef = { current: template.basePdf };
+  const revision = { current: 0 };
 
   let shortcuts: Parameters<typeof helper.initShortCuts>[0] | undefined;
 
@@ -117,8 +122,13 @@ test('useInitEvents paste ignores missing DOM nodes instead of storing null acti
       activeElements: [activeElement],
       template,
       schemasList,
+      schemasListRef,
+      basePdfRef,
+      setBasePdf,
+      revision,
       changeSchemas,
       commitSchemas,
+      onChangeTemplate,
       removeSchemas,
       onSaveTemplate,
       past,
@@ -139,6 +149,13 @@ test('useInitEvents paste ignores missing DOM nodes instead of storing null acti
 
   expect(commitSchemas).toHaveBeenCalledTimes(1);
   expect(onEdit).toHaveBeenCalledWith([]);
+
+  past.current.push({ schemas: [{ ...schema, name: 'older' }], basePdf: template.basePdf });
+  act(() => {
+    shortcuts!.undo();
+  });
+  expect(onChangeTemplate).toHaveBeenCalledTimes(1);
+  expect(future.current).toHaveLength(1);
 
   vi.useRealTimers();
 });

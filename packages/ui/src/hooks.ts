@@ -8,6 +8,7 @@ import {
   b64toUint8Array,
   SchemaForUI,
   ChangeSchemas,
+  BasePdf,
   isBlankPdf,
 } from '@pdfme/common';
 import { pdf2img, pdf2size } from '@pdfme/converter';
@@ -211,18 +212,39 @@ export const useMountStatus = () => {
   return isMounted;
 };
 
+export const HISTORY_LIMIT = 20;
+
+export type HistoryEntry = {
+  schemas: SchemaForUI[];
+  basePdf: BasePdf;
+};
+
+export const pushHistory = (stack: HistoryEntry[], entry: HistoryEntry) => {
+  stack.push(entry);
+  if (stack.length > HISTORY_LIMIT) stack.splice(0, stack.length - HISTORY_LIMIT);
+};
+
+export const publishHistory = (undo: number, redo: number) => {
+  window.dispatchEvent(new CustomEvent('btpos:history', { detail: { undo, redo } }));
+};
+
 interface UseInitEventsParams {
   pageCursor: number;
   pageSizes: Size[];
   activeElements: HTMLElement[];
   template: Template;
   schemasList: SchemaForUI[][];
+  schemasListRef: React.MutableRefObject<SchemaForUI[][]>;
+  basePdfRef: React.MutableRefObject<BasePdf>;
+  setBasePdf: (basePdf: BasePdf) => void;
+  revision: React.MutableRefObject<number>;
   changeSchemas: ChangeSchemas;
   commitSchemas: (newSchemas: SchemaForUI[]) => void;
+  onChangeTemplate: (template: Template) => void;
   removeSchemas: (ids: string[]) => void;
   onSaveTemplate: (t: Template) => void;
-  past: React.MutableRefObject<SchemaForUI[][]>;
-  future: React.MutableRefObject<SchemaForUI[][]>;
+  past: React.MutableRefObject<HistoryEntry[]>;
+  future: React.MutableRefObject<HistoryEntry[]>;
   setSchemasList: React.Dispatch<React.SetStateAction<SchemaForUI[][]>>;
   onEdit: (targets: Array<HTMLElement | null | undefined>) => void;
   onEditEnd: () => void;
@@ -234,8 +256,13 @@ export const useInitEvents = ({
   activeElements,
   template,
   schemasList,
+  schemasListRef,
+  basePdfRef,
+  setBasePdf,
+  revision,
   changeSchemas,
   commitSchemas,
+  onChangeTemplate,
   removeSchemas,
   onSaveTemplate,
   past,
@@ -245,6 +272,10 @@ export const useInitEvents = ({
   onEditEnd,
 }: UseInitEventsParams) => {
   const copiedSchemas = useRef<SchemaForUI[] | null>(null);
+  const historyRef = useRef<{ undo: () => void; redo: () => void }>({
+    undo: () => undefined,
+    redo: () => undefined,
+  });
 
   const initEvents = useCallback(() => {
     const getElementsByIds = (ids: string[]) =>
@@ -257,15 +288,49 @@ export const useInitEvents = ({
 
       return schemasList[pageCursor].filter((s) => ids.includes(s.id));
     };
-    const timeTravel = (mode: 'undo' | 'redo') => {
-      const isUndo = mode === 'undo';
-      const stack = isUndo ? past : future;
-      if (stack.current.length <= 0) return;
-      (isUndo ? future : past).current.push(cloneDeep(schemasList[pageCursor]));
-      const s = cloneDeep(schemasList);
-      s[pageCursor] = stack.current.pop()!;
-      setSchemasList(s);
+    const exitTextEdit = () => {
+      const el = document.activeElement;
+      if (el instanceof HTMLElement && el.isContentEditable) el.blur();
     };
+    const undo = () => {
+      if (past.current.length <= 0) return;
+      revision.current += 1;
+      const currentList = schemasListRef.current;
+      const currentBase = basePdfRef.current;
+      future.current.push({
+        schemas: cloneDeep(currentList[pageCursor] ?? []),
+        basePdf: cloneDeep(currentBase),
+      });
+      const prev = past.current.pop() as HistoryEntry;
+      const s = cloneDeep(currentList);
+      s[pageCursor] = prev.schemas;
+      schemasListRef.current = s;
+      basePdfRef.current = prev.basePdf;
+      setSchemasList(s);
+      setBasePdf(prev.basePdf);
+      onChangeTemplate(schemasList2template(s, prev.basePdf));
+      publishHistory(past.current.length, future.current.length);
+    };
+    const redo = () => {
+      if (future.current.length <= 0) return;
+      revision.current += 1;
+      const currentList = schemasListRef.current;
+      const currentBase = basePdfRef.current;
+      past.current.push({
+        schemas: cloneDeep(currentList[pageCursor] ?? []),
+        basePdf: cloneDeep(currentBase),
+      });
+      const next = future.current.pop() as HistoryEntry;
+      const s = cloneDeep(currentList);
+      s[pageCursor] = next.schemas;
+      schemasListRef.current = s;
+      basePdfRef.current = next.basePdf;
+      setSchemasList(s);
+      setBasePdf(next.basePdf);
+      onChangeTemplate(schemasList2template(s, next.basePdf));
+      publishHistory(past.current.length, future.current.length);
+    };
+    historyRef.current = { undo, redo };
     initShortCuts({
       move: (command, isShift) => {
         const pageSize = pageSizes[pageCursor];
@@ -305,8 +370,14 @@ export const useInitEvents = ({
         });
         copiedSchemas.current = pasteSchemas;
       },
-      redo: () => timeTravel('redo'),
-      undo: () => timeTravel('undo'),
+      redo: () => {
+        exitTextEdit();
+        redo();
+      },
+      undo: () => {
+        exitTextEdit();
+        undo();
+      },
       save: () =>
         onSaveTemplate && onSaveTemplate(schemasList2template(schemasList, template.basePdf)),
       remove: () => removeSchemas(getActiveSchemas().map((s) => s.id)),
@@ -315,12 +386,17 @@ export const useInitEvents = ({
     });
   }, [
     template,
+    onChangeTemplate,
     activeElements,
     pageCursor,
     pageSizes,
     changeSchemas,
     commitSchemas,
     schemasList,
+    schemasListRef,
+    basePdfRef,
+    setBasePdf,
+    revision,
     onSaveTemplate,
     removeSchemas,
     past,
@@ -337,7 +413,22 @@ export const useInitEvents = ({
 
   useEffect(() => {
     initEvents();
-
-    return destroyEvents;
+    const onUndo = () => {
+      const el = document.activeElement;
+      if (el instanceof HTMLElement && el.isContentEditable) el.blur();
+      historyRef.current.undo();
+    };
+    const onRedo = () => {
+      const el = document.activeElement;
+      if (el instanceof HTMLElement && el.isContentEditable) el.blur();
+      historyRef.current.redo();
+    };
+    window.addEventListener('btpos:undo', onUndo);
+    window.addEventListener('btpos:redo', onRedo);
+    return () => {
+      destroyEvents();
+      window.removeEventListener('btpos:undo', onUndo);
+      window.removeEventListener('btpos:redo', onRedo);
+    };
   }, [initEvents, destroyEvents]);
 };

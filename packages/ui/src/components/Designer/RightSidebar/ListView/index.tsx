@@ -11,10 +11,14 @@ const { Text } = Typography;
 const { TextArea } = Input;
 
 const PAPER_PRESETS = [
-  { label: 'A4', width: 210, height: 297 },
-  { label: 'A5', width: 148, height: 210 },
-  { label: '80mm', width: 80, height: 297 },
-  { label: '58mm', width: 58, height: 297 },
+  { label: 'A4', width: 210, height: 297, padding: [10, 10, 10, 10] as const },
+  { label: 'A5', width: 148, height: 210, padding: [10, 10, 10, 10] as const },
+  { label: '80mm', width: 80, height: 297, padding: [0, 4, 0, 4] as const },
+  { label: '58mm', width: 58, height: 297, padding: [0, 5, 0, 5] as const },
+  { label: '79×38', width: 79, height: 38, padding: [0, 0, 0, 0] as const },
+  { label: '50×30', width: 50, height: 30, padding: [0, 0, 0, 0] as const },
+  { label: '40×30', width: 40, height: 30, padding: [0, 0, 0, 0] as const },
+  { label: '40×20', width: 40, height: 20, padding: [0, 0, 0, 0] as const },
 ];
 
 const ListView = (
@@ -28,6 +32,7 @@ const ListView = (
     | 'changeSchemas'
     | 'basePdf'
     | 'onChangeBasePdf'
+    | 'onMoveLayer'
   >,
 ) => {
   const {
@@ -39,6 +44,7 @@ const ListView = (
     changeSchemas,
     basePdf,
     onChangeBasePdf,
+    onMoveLayer,
   } = props;
   const i18n = useContext(I18nContext);
   const [isBulkUpdateFieldNamesMode, setIsBulkUpdateFieldNamesMode] = useState(false);
@@ -77,9 +83,9 @@ const ListView = (
     onChangeBasePdf({ ...blankPdf, height: value });
   };
 
-  const applyPreset = (width: number, height: number) => {
+  const applyPreset = (width: number, height: number, padding: readonly [number, number, number, number]) => {
     if (!blankPdf) return;
-    onChangeBasePdf({ ...blankPdf, width, height });
+    onChangeBasePdf({ ...blankPdf, width, height, padding: [...padding] });
   };
 
   return (
@@ -104,12 +110,17 @@ const ListView = (
           />
         ) : (
           <>
+            <div style={{ fontSize: 12, fontWeight: 600, padding: '8px 8px 0' }}>Katmanlar</div>
+            <div style={{ color: '#6b7280', fontSize: 12, padding: '2px 8px 4px' }}>
+              Üstteki öğe önde çizilir. Sırayı Öne / Arkaya ile değiştirin.
+            </div>
             <SelectableSortableContainer
-              schemas={schemas}
+              schemas={[...schemas].reverse()}
               hoveringSchemaId={hoveringSchemaId}
               onChangeHoveringSchemaId={onChangeHoveringSchemaId}
-              onSortEnd={onSortEnd}
+              onSortEnd={(sorted) => onSortEnd([...sorted].reverse())}
               onEdit={onEdit}
+              onMoveLayer={onMoveLayer}
             />
 
             {blankPdf && (
@@ -157,11 +168,13 @@ const ListView = (
                         key={preset.label}
                         size="small"
                         type={
-                          blankPdf.width === preset.width && blankPdf.height === preset.height
+                          blankPdf.width === preset.width &&
+                          blankPdf.height === preset.height &&
+                          blankPdf.padding.every((value, i) => value === preset.padding[i])
                             ? 'primary'
                             : 'default'
                         }
-                        onClick={() => applyPreset(preset.width, preset.height)}
+                        onClick={() => applyPreset(preset.width, preset.height, preset.padding)}
                       >
                         {preset.label}
                       </Button>

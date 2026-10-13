@@ -42,6 +42,7 @@ interface Props {
   fadeIn?: boolean;
   /** Drag listeners from dnd-kit */
   listeners?: DraggableSyntheticListeners;
+  actions?: React.ReactNode;
 }
 // Using React.memo and forwardRef for optimized rendering
 // Using TypeScript interface for prop validation instead of PropTypes
@@ -62,6 +63,7 @@ const Item = React.memo(
       dragging,
       fadeIn,
       listeners,
+      actions,
       sorting,
       transition,
       transform,
@@ -142,6 +144,7 @@ const Item = React.memo(
               </span>
             )}
           </Text>
+          {actions}
           {readOnly && <Lock size={15} style={{ marginRight: '0.5rem' }} />}
           {required && <span style={{ color: 'red', marginRight: '0.5rem' }}>*</span>}
         </div>

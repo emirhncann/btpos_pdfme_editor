@@ -1,6 +1,6 @@
 {
   "name": "@pdfme/generator",
-  "version": "0.0.0",
+  "version": "6.2.4-btpos.2",
   "description": "TypeScript base PDF generator and React base UI. Open source, developed by the community, and completely free to use under the MIT license!",
   "keywords": [
     "pdf",
@@ -49,16 +49,16 @@
     "test:update-snapshots": "vitest run --config ../../vitest.config.ts -u"
   },
   "dependencies": {
-    "@pdfme/pdf-lib": "*",
+    "@pdfme/pdf-lib": "6.2.4-btpos.2",
     "fontkit": "^2.0.2"
   },
   "devDependencies": {
-    "@pdfme/common": "*",
-    "@pdfme/converter": "*",
-    "@pdfme/schemas": "*"
+    "@pdfme/common": "6.2.4-btpos.2",
+    "@pdfme/converter": "6.2.4-btpos.2",
+    "@pdfme/schemas": "6.2.4-btpos.2"
   },
   "peerDependencies": {
-    "@pdfme/common": "latest",
-    "@pdfme/schemas": "latest"
+    "@pdfme/common": "6.2.4-btpos.2",
+    "@pdfme/schemas": "6.2.4-btpos.2"
   }
 }

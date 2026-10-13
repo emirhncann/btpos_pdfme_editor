@@ -158,17 +158,22 @@ export default function Md2Pdf() {
 
   useEffect(() => {
     if (!viewerRootRef.current || !template) return;
+    let cancelled = false;
 
     if (viewerRef.current) {
       viewerRef.current.updateTemplate(template);
       viewerRef.current.setInputs(inputs);
-    } else {
+      return;
+    }
+
+    void getFontsData().then((font) => {
+      if (cancelled || !viewerRootRef.current || viewerRef.current) return;
       viewerRef.current = new Viewer({
         domContainer: viewerRootRef.current,
         template,
         inputs,
         options: {
-          font: getFontsData(),
+          font,
           lang: 'en',
           theme: {
             token: {
@@ -178,7 +183,11 @@ export default function Md2Pdf() {
         },
         plugins: getPlugins(),
       });
-    }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [template, inputs, viewerRefreshKey]);
 
   const refreshCollapsedViewer = useCallback(() => {

@@ -4,10 +4,13 @@ import {
   PAGE_SIZE_PRESETS,
   checkTemplate,
   getInputFromTemplate,
-  getDefaultFont,
+  DEFAULT_FONT_NAME,
+  isBlankPdf,
+  isThermalRollPdf,
 } from '@pdfme/common';
 import { Form, Viewer, Designer } from '@pdfme/ui';
 import { generate, generateForm } from '@pdfme/generator';
+import { BTPOS_FONTS } from '@pdfme/schemas';
 import { getPlugins } from './plugins';
 
 const templateAssetSourceKinds = ['designer', 'jsx', 'md2pdf'] as const;
@@ -25,29 +28,30 @@ export type TemplateAssetMetadata = {
 const isTemplateAssetSourceKind = (value: unknown): value is TemplateAssetSourceKind =>
   templateAssetSourceKinds.includes(value as TemplateAssetSourceKind);
 
-export const getFontsData = (): Font => ({
-  ...getDefaultFont(),
-  'PinyonScript-Regular': {
-    fallback: false,
-    data: 'https://fonts.gstatic.com/s/pinyonscript/v22/6xKpdSJbL9-e9LuoeQiDRQR8aOLQO4bhiDY.ttf',
-  },
-  NotoSerifJP: {
-    fallback: false,
-    data: 'https://fonts.gstatic.com/s/notoserifjp/v30/xn71YHs72GKoTvER4Gn3b5eMRtWGkp6o7MjQ2bwxOubAILO5wBCU.ttf',
-  },
-  NotoSansJP: {
-    fallback: false,
-    data: 'https://fonts.gstatic.com/s/notosansjp/v53/-F6jfjtqLzI2JPCgQBnw7HFyzSD-AsregP8VFBEj75vY0rw-oME.ttf',
-  },
-});
+let fontsPromise: Promise<Font> | null = null;
 
-const getFormFontsData = (): Font =>
-  Object.fromEntries(
-    Object.entries(getFontsData()).map(([fontName, font]) => [
+export const getFontsData = (): Promise<Font> => {
+  if (!fontsPromise) {
+    fontsPromise = Promise.all(
+      BTPOS_FONTS.map(async (f) => {
+        const res = await fetch(`/fonts/${f.file}`);
+        if (!res.ok) throw new Error(`Yazı tipi yüklenemedi: ${f.file}`);
+        return [f.name, { data: await res.arrayBuffer(), fallback: f.fallback }] as const;
+      }),
+    ).then((entries) => Object.fromEntries(entries) as Font);
+  }
+  return fontsPromise;
+};
+
+const getFormFontsData = async (): Promise<Font> => {
+  const fonts = await getFontsData();
+  return Object.fromEntries(
+    Object.entries(fonts).map(([fontName, font]) => [
       fontName,
-      { ...font, fallback: fontName === 'NotoSansJP', subset: false },
+      { ...font, fallback: fontName === DEFAULT_FONT_NAME, subset: false },
     ]),
   );
+};
 
 export const readFile = (file: File | null, type: 'text' | 'dataURL' | 'arrayBuffer') => {
   return new Promise<string | ArrayBuffer>((r) => {
@@ -99,7 +103,7 @@ export const generatePDF = async (
     typeof (currentRef as Viewer | Form).getInputs === 'function'
       ? (currentRef as Viewer | Form).getInputs()
       : getInputFromTemplate(template);
-  const font = output === 'form' ? getFormFontsData() : getFontsData();
+  const font = output === 'form' ? await getFormFontsData() : await getFontsData();
 
   try {
     const pdf = await (output === 'form' ? generateForm : generate)({
@@ -109,6 +113,7 @@ export const generatePDF = async (
         font,
         lang: options.lang,
         title: 'pdfme',
+        dynamicHeight: isBlankPdf(template.basePdf) && isThermalRollPdf(template.basePdf),
       },
       plugins: getPlugins(),
     });

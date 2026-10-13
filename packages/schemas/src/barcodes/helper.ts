@@ -159,29 +159,60 @@ export const createBarCode = async (arg: {
     includetext,
     textxalign: 'center',
   };
+  const textBelowBars =
+    includetext && type !== 'qrcode' && type !== 'gs1datamatrix' && type !== 'pdf417';
+  // Negative offset moves the digits down, off the bars.
+  if (textBelowBars) bwipjsArg.textyoffset = -2;
 
   if (backgroundColor) bwipjsArg.backgroundcolor = mapHexColorForBwipJsLib(backgroundColor);
   if (barColor) bwipjsArg.barcolor = mapHexColorForBwipJsLib(barColor);
   if (textColor) bwipjsArg.textcolor = mapHexColorForBwipJsLib(textColor);
 
-  let res: Buffer;
+  const render = (options: RenderOptions) => renderBarcodePng(options);
+  let res = await render(bwipjsArg);
 
+  // The field is shorter than bars+text, and the image is stretched to fill it.
+  // Shorten the bars so the text gap survives that stretch.
+  if (textBelowBars && width > 0 && height > 2) {
+    const full = pngSize(res);
+    const boxAspect = width / height;
+    if (full && full.width / full.height < boxAspect * 0.98) {
+      const halfHeight = height * 0.5;
+      const half = pngSize(await render({ ...bwipjsArg, height: halfHeight }));
+      if (half) {
+        const slope = (full.height - half.height) / (height - halfHeight);
+        const overhead = full.height - slope * height;
+        const targetHeight = full.width / boxAspect;
+        const barHeight = slope > 0 ? (targetHeight - overhead) / slope : height;
+        const fitted = Math.min(height, Math.max(barHeight, 2));
+        if (Math.abs(fitted - height) > 0.15) {
+          res = await render({ ...bwipjsArg, height: fitted });
+        }
+      }
+    }
+  }
+
+  return res;
+};
+
+const pngSize = (buf: Buffer): { width: number; height: number } | null => {
+  if (buf.length < 24 || buf[0] !== 0x89) return null;
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+};
+
+const renderBarcodePng = async (bwipjsArg: RenderOptions): Promise<Buffer> => {
   if (typeof window !== 'undefined') {
     const canvas = document.createElement('canvas');
-    // Use a type assertion to safely call toCanvas
     const bwipjsModule = bwipjs as unknown as {
       toCanvas(canvas: HTMLCanvasElement, options: RenderOptions): void;
     };
     bwipjsModule.toCanvas(canvas, bwipjsArg);
     const dataUrl = canvas.toDataURL('image/png');
-    res = Buffer.from(b64toUint8Array(dataUrl).buffer);
-  } else {
-    // Use a type assertion to safely call toBuffer
-    const bwipjsModule = bwipjs as unknown as {
-      toBuffer(options: RenderOptions): Promise<Buffer>;
-    };
-    res = await bwipjsModule.toBuffer(bwipjsArg);
+    return Buffer.from(b64toUint8Array(dataUrl).buffer);
   }
 
-  return res;
+  const bwipjsModule = bwipjs as unknown as {
+    toBuffer(options: RenderOptions): Promise<Buffer>;
+  };
+  return bwipjsModule.toBuffer(bwipjsArg);
 };

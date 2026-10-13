@@ -41,6 +41,16 @@ export {
 
 // Export utility functions
 export { getDynamicHeightsForTable, getDynamicLayoutForTable } from './tables.js';
+export { default as productList } from './productList/index.js';
+export { btposPlugins } from './btpos.js';
+export { BTPOS_FONTS } from './btposFonts.js';
+export {
+  DEFAULT_PRODUCT_COLUMNS,
+  toTableCompatible,
+  type ProductColumn,
+  type ProductColumnAlign,
+  type ProductListSchema,
+} from './productList/toTableCompatible.js';
 export { getDynamicLayoutForList } from './lists.js';
 export {
   BUILT_IN_DYNAMIC_LAYOUT_SPLIT_UNITS,

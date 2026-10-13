@@ -20,7 +20,7 @@ import {
   isBlankPdf,
   replacePlaceholders,
 } from '@pdfme/common';
-import { PluginsRegistry } from '../../../contexts.js';
+import { OptionsContext, PluginsRegistry } from '../../../contexts.js';
 import { X } from 'lucide-react';
 import { RULER_HEIGHT, RIGHT_SIDEBAR_WIDTH, DESIGNER_CLASSNAME } from '../../../constants.js';
 import { usePrevious } from '../../../hooks.js';
@@ -121,6 +121,21 @@ const Canvas = (props: Props, ref: Ref<HTMLDivElement>) => {
   } = props;
   const { token } = theme.useToken();
   const pluginsRegistry = useContext(PluginsRegistry);
+  const uiOptions = useContext(OptionsContext) as {
+    sampleData?: Record<string, Record<string, unknown>> | null;
+  };
+  const sampleData = uiOptions.sampleData ?? null;
+  const flatSample = useMemo(() => {
+    const flat: Record<string, string> = {};
+    if (sampleData) {
+      for (const [g, vals] of Object.entries(sampleData)) {
+        if (vals && typeof vals === 'object') {
+          for (const [k, v] of Object.entries(vals)) flat[`${g}.${k}`] = String(v ?? '');
+        }
+      }
+    }
+    return flat;
+  }, [sampleData]);
   const verticalGuides = useRef<GuidesInterface[]>([]);
   const horizontalGuides = useRef<GuidesInterface[]>([]);
   const moveable = useRef<MoveableComponent>(null);
@@ -309,9 +324,8 @@ const Canvas = (props: Props, ref: Ref<HTMLDivElement>) => {
   const getGuideLines = (guides: GuidesInterface[], index: number) =>
     guides[index] && guides[index].getGuides().map((g) => g * ZOOM);
 
-  const onClickMoveable = () => {
-    // Just set editing to true without trying to access event properties
-    setEditing(true);
+  const onClickMoveable = ({ isDouble }: { isDouble: boolean }) => {
+    if (isDouble) setEditing(true);
   };
 
   const rotatable = useMemo(() => {
@@ -441,6 +455,7 @@ const Canvas = (props: Props, ref: Ref<HTMLDivElement>) => {
               !editing && (
                 <Moveable
                   ref={moveable}
+                  scale={scale}
                   target={activeElements}
                   bounds={{ left: 0, top: 0, bottom: paperSize.height, right: paperSize.width }}
                   horizontalGuidelines={getGuideLines(horizontalGuides.current, index)}
@@ -462,30 +477,47 @@ const Canvas = (props: Props, ref: Ref<HTMLDivElement>) => {
             )}
           </>
         )}
-        renderSchema={({ schema, index }) => {
+        renderSchema={({ schema, index, schemaIndex }) => {
           const mode =
             editing && activeElements.map((ae) => ae.id).includes(schema.id)
               ? 'designer'
               : 'viewer';
+          const showRaw = mode === 'designer';
 
           const content = schema.content || '';
           let value = content;
 
-          if (mode !== 'designer' && schema.readOnly) {
+          if (!showRaw && (schema.readOnly || (sampleData && content.includes('{')))) {
             const variables = {
               ...schemasList.flat().reduce(
-                (acc, currSchema) => {
-                  acc[currSchema.name] = currSchema.content || '';
+                (acc, s) => {
+                  acc[s.name] = s.content || '';
                   return acc;
                 },
                 {} as Record<string, string>,
               ),
+              ...(sampleData ?? {}),
               totalPages: schemasList.length,
               currentPage: index + 1,
             };
-
             value = replacePlaceholders({ content, variables, schemas: schemasList });
+          } else if (!showRaw && sampleData && flatSample[schema.name] !== undefined) {
+            value = flatSample[schema.name];
           }
+
+          const page = pageSizes[index];
+          const overflowsPadding =
+            page &&
+            isBlankPdf(basePdf) &&
+            (schema.position.x < basePdf.padding[3] - 0.05 ||
+              schema.position.y < basePdf.padding[0] - 0.05 ||
+              schema.position.x + schema.width > page.width - basePdf.padding[1] + 0.05 ||
+              schema.position.y + schema.height > page.height - basePdf.padding[2] + 0.05);
+          const borderColor = overflowsPadding
+            ? '#e53e3e'
+            : schema.readOnly && hoveringSchemaId !== schema.id
+              ? 'transparent'
+              : token.colorPrimary;
 
           return (
             <Renderer
@@ -508,12 +540,9 @@ const Canvas = (props: Props, ref: Ref<HTMLDivElement>) => {
                   : undefined
               }
               stopEditing={() => setEditing(false)}
-              outline={`1px ${hoveringSchemaId === schema.id ? 'solid' : 'dashed'} ${
-                schema.readOnly && hoveringSchemaId !== schema.id
-                  ? 'transparent'
-                  : token.colorPrimary
-              }`}
+              outline={`${(scale > 0 ? 1 / scale : 1)}px ${hoveringSchemaId === schema.id ? 'solid' : 'dashed'} ${borderColor}`}
               scale={scale}
+              zIndex={(schemaIndex ?? 0) + 1}
             />
           );
         }}

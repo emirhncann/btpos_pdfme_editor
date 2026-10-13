@@ -16,16 +16,18 @@ type TextStyle = { color: string; fontSize: number; margin: number };
 type ZoomProps = {
   zoomLevel: number;
   setZoomLevel: (zoom: number) => void;
+  onZoomIn?: () => void;
+  onZoomOut?: () => void;
+  onFit?: () => void;
   style: { textStyle: TextStyle };
 };
 
-const Zoom = ({ zoomLevel, setZoomLevel, style }: ZoomProps) => {
+const Zoom = ({ zoomLevel, setZoomLevel, onZoomIn, onZoomOut, onFit, style }: ZoomProps) => {
   const zoomStep = 0.25;
   const maxZoom = useMaxZoom();
   const minZoom = 0.25;
-
-  const nextZoomOut = zoomLevel - zoomStep;
-  const nextZoomIn = zoomLevel + zoomStep;
+  const nextZoomOut = onZoomOut ? zoomLevel / 1.2 : zoomLevel - zoomStep;
+  const nextZoomIn = onZoomIn ? zoomLevel * 1.2 : zoomLevel + zoomStep;
 
   return (
     <div style={{ display: 'flex', alignItems: 'center' }}>
@@ -33,19 +35,28 @@ const Zoom = ({ zoomLevel, setZoomLevel, style }: ZoomProps) => {
         className={UI_CLASSNAME + 'zoom-out'}
         type="text"
         disabled={minZoom >= nextZoomOut}
-        onClick={() => setZoomLevel(nextZoomOut)}
+        onClick={() => (onZoomOut ? onZoomOut() : setZoomLevel(nextZoomOut))}
         icon={<Minus size={16} color={style.textStyle.color} />}
       />
-      <Text strong style={style.textStyle}>
+      <Text
+        strong
+        style={{ ...style.textStyle, cursor: onFit ? 'pointer' : undefined }}
+        onClick={onFit}
+      >
         {Math.round(zoomLevel * 100)}%
       </Text>
       <Button
         className={UI_CLASSNAME + 'zoom-in'}
         type="text"
         disabled={maxZoom < nextZoomIn}
-        onClick={() => setZoomLevel(nextZoomIn)}
+        onClick={() => (onZoomIn ? onZoomIn() : setZoomLevel(nextZoomIn))}
         icon={<Plus size={16} color={style.textStyle.color} />}
       />
+      {onFit && (
+        <Button className={UI_CLASSNAME + 'zoom-fit'} type="text" onClick={onFit}>
+          <span style={{ color: style.textStyle.color, fontSize: 12 }}>Sığdır</span>
+        </Button>
+      )}
     </div>
   );
 };
@@ -102,6 +113,9 @@ type CtlBarProps = {
   setPageCursor: (page: number) => void;
   zoomLevel: number;
   setZoomLevel: (zoom: number) => void;
+  onZoomIn?: () => void;
+  onZoomOut?: () => void;
+  onFit?: () => void;
   addPageAfter?: () => void;
   removePage?: () => void;
 };
@@ -117,6 +131,9 @@ const CtlBar = (props: CtlBarProps) => {
     setPageCursor,
     zoomLevel,
     setZoomLevel,
+    onZoomIn,
+    onZoomOut,
+    onFit,
     addPageAfter,
     removePage,
   } = props;
@@ -135,7 +152,7 @@ const CtlBar = (props: CtlBarProps) => {
     });
   }
 
-  const barWidth = 300;
+  const barWidth = onFit ? 360 : 300;
   const contextMenuWidth = contextMenuItems.length > 0 ? 50 : 0;
   const width = (pageNum > 1 ? barWidth : barWidth / 2) + contextMenuWidth;
 
@@ -175,7 +192,14 @@ const CtlBar = (props: CtlBarProps) => {
           </div>
         )}
         <div className={UI_CLASSNAME + 'zoom'}>
-          <Zoom style={{ textStyle }} zoomLevel={zoomLevel} setZoomLevel={setZoomLevel} />
+          <Zoom
+            style={{ textStyle }}
+            zoomLevel={zoomLevel}
+            setZoomLevel={setZoomLevel}
+            onZoomIn={onZoomIn}
+            onZoomOut={onZoomOut}
+            onFit={onFit}
+          />
         </div>
         {contextMenuItems.length > 0 && (
           <ContextMenu items={contextMenuItems} style={{ textStyle }} />

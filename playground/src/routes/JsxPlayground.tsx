@@ -250,7 +250,7 @@ export default function JsxPlayground() {
 
   const renderJsxSourceInWorker = useCallback(
     (nextSource: string) =>
-      new Promise<RenderResult>((resolve, reject) => {
+      new Promise<RenderResult>(async (resolve, reject) => {
         if (pendingRenderRef.current) {
           clearPendingRender(new Error('JSX render cancelled.'));
           terminateRenderWorker();
@@ -267,7 +267,8 @@ export default function JsxPlayground() {
         }, RENDER_TIMEOUT_MS);
 
         pendingRenderRef.current = { id, reject, resolve, timeoutId };
-        worker.postMessage({ font: getFontsData(), id, source: nextSource });
+        const font = await getFontsData();
+        worker.postMessage({ font, id, source: nextSource });
       }),
     [clearPendingRender, getRenderWorker, terminateRenderWorker],
   );
@@ -307,17 +308,22 @@ export default function JsxPlayground() {
   useEffect(() => {
     if (!previewRootRef.current || !template) return;
     const currentInputs = inputsRef.current;
+    let cancelled = false;
 
-    try {
-      if (previewRef.current) {
-        previewRef.current.updateTemplate(template);
-        previewRef.current.setInputs(currentInputs);
-      } else {
+    const mount = async () => {
+      try {
+        if (previewRef.current) {
+          previewRef.current.updateTemplate(template);
+          previewRef.current.setInputs(currentInputs);
+          return;
+        }
+        const font = await getFontsData();
+        if (cancelled || !previewRootRef.current || previewRef.current) return;
         previewRef.current = new Viewer({
           domContainer: previewRootRef.current,
           inputs: currentInputs,
           options: {
-            font: getFontsData(),
+            font,
             lang: 'en',
             theme: {
               token: {
@@ -328,10 +334,14 @@ export default function JsxPlayground() {
           plugins: getPlugins(),
           template,
         });
+      } catch (err) {
+        if (!cancelled) setError(getErrorMessage(err));
       }
-    } catch (err) {
-      setError(getErrorMessage(err));
-    }
+    };
+    void mount();
+    return () => {
+      cancelled = true;
+    };
   }, [inputs, template, previewRefreshKey]);
 
   const refreshCollapsedPreview = useCallback(() => {

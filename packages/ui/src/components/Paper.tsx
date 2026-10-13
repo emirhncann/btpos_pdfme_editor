@@ -11,7 +11,7 @@ const Paper = (props: {
   pageSizes: Size[];
   backgrounds: string[];
   renderPaper: (arg: { index: number; paperSize: Size }) => ReactNode;
-  renderSchema: (arg: { index: number; schema: SchemaForUI }) => ReactNode;
+  renderSchema: (arg: { index: number; schema: SchemaForUI; schemaIndex: number }) => ReactNode;
   hasRulers?: boolean;
 }) => {
   const {
@@ -99,6 +99,7 @@ const Paper = (props: {
                 <div key={schema.id}>
                   {renderSchema({
                     schema,
+                    schemaIndex,
                     index:
                       paperIndex === 0
                         ? schemaIndex

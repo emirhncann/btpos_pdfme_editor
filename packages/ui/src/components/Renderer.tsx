@@ -25,6 +25,7 @@ type RendererProps = Omit<
   onChangeHoveringSchemaId?: (id: string | null) => void;
   scale: number;
   selectable?: boolean;
+  zIndex?: number;
 };
 
 type ReRenderCheckProps = {
@@ -61,6 +62,7 @@ const Wrapper = ({
   onChangeHoveringSchemaId,
   schema,
   selectable = true,
+  zIndex,
 }: RendererProps & { children: ReactNode }) => (
   <div
     title={schema.name}
@@ -77,6 +79,7 @@ const Wrapper = ({
       left: schema.position.x * ZOOM,
       transform: `rotate(${schema.rotate ?? 0}deg)`,
       opacity: schema.opacity ?? 1,
+      zIndex,
       outline,
     }}
   >

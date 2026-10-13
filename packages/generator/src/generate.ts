@@ -5,6 +5,8 @@ import {
   applyInternalLinkAnnotations,
   getDynamicTemplate,
   isBlankPdf,
+  expandBlankPdfForDynamicHeight,
+  fitBlankPdfToContent,
   replacePlaceholders,
   pt2mm,
   cloneDeep,
@@ -133,9 +135,17 @@ const generate = async (props: GenerateProps): Promise<Uint8Array<ArrayBuffer>> 
     const input = inputs[i];
     resetInternalLinkAnnotations(_cache);
 
+    const useDynamicHeight = Boolean(options.dynamicHeight) && isBlankPdf(template.basePdf);
+    // Bölme, tasarım yüksekliğine (ör. 297 mm) göre olur. dynamicHeight açıksa
+    // önce sayfayı çok uzun kabul et, yerleşim bitsin, sonra içeriğe göre kıs.
+    const layoutTemplate =
+      useDynamicHeight && shouldApplyDynamicTemplate
+        ? expandBlankPdfForDynamicHeight(template)
+        : template;
+
     let dynamicTemplate: Template = shouldApplyDynamicTemplate
       ? await getDynamicTemplate({
-          template,
+          template: layoutTemplate,
           input,
           options,
           _cache,
@@ -143,22 +153,8 @@ const generate = async (props: GenerateProps): Promise<Uint8Array<ArrayBuffer>> 
         })
       : template;
 
-    // Termal fiş gibi dinamik yükseklikli çıktılar için:
-    // getDynamicTemplate sonrası gerçek içerik yüksekliğini hesapla,
-    // basePdf.height'ı buna göre ayarla → sayfa tam içerik kadar yüksek olur.
-    if (options.dynamicHeight && isBlankPdf(dynamicTemplate.basePdf)) {
-      const allElements = [
-        ...dynamicTemplate.schemas.flat(),
-        ...(dynamicTemplate.basePdf.staticSchema ?? []),
-      ];
-      if (allElements.length > 0) {
-        const contentBottom = Math.max(...allElements.map((s) => s.position.y + s.height));
-        const bottomPad = dynamicTemplate.basePdf.padding?.[2] ?? 0;
-        dynamicTemplate = {
-          ...dynamicTemplate,
-          basePdf: { ...dynamicTemplate.basePdf, height: contentBottom + bottomPad },
-        };
-      }
+    if (useDynamicHeight && isBlankPdf(dynamicTemplate.basePdf)) {
+      dynamicTemplate = fitBlankPdfToContent(dynamicTemplate);
     }
 
     const { basePages, embedPdfBoxes } =

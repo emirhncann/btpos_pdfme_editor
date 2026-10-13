@@ -6,6 +6,9 @@ import {
   Size,
   getDynamicTemplate,
   isBlankPdf,
+  isThermalRollPdf,
+  expandBlankPdfForDynamicHeight,
+  fitBlankPdfToContent,
   replacePlaceholders,
 } from '@pdfme/common';
 import { getDynamicLayoutForSchema, isDynamicLayoutSchema } from '@pdfme/schemas/dynamicLayout';
@@ -108,20 +111,23 @@ const Preview = ({
     const currentInput = inputOverride ?? latestInputRef.current;
     const options = { font: latestFontRef.current };
     const currentRefresh = latestRefreshRef.current;
+    const dynamicHeight = isThermalRollPdf(template.basePdf);
+    const layoutTemplate = dynamicHeight ? expandBlankPdfForDynamicHeight(template) : template;
     getDynamicTemplate({
-      template,
+      template: layoutTemplate,
       input: currentInput,
       options,
       _cache,
       getDynamicHeights: getDynamicLayoutForSchema,
     })
       .then(async (dynamicTemplate) => {
-        const sl = await template2SchemasList(dynamicTemplate);
+        const fitted = dynamicHeight ? fitBlankPdfToContent(dynamicTemplate) : dynamicTemplate;
+        const sl = await template2SchemasList(fitted);
         if (!isMountedRef.current || requestId !== initRequestIdRef.current) {
           return;
         }
         setSchemasList(sl);
-        await currentRefresh(dynamicTemplate);
+        await currentRefresh(fitted);
       })
       .catch((err) => console.error(`[@pdfme/ui] `, err));
   }, []);

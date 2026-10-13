@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
 } from 'react';
 import {
   cloneDeep,
@@ -34,7 +35,14 @@ import {
   changeSchemas as _changeSchemas,
   useMaxZoom,
 } from '../../helper.js';
-import { useUIPreProcessor, useScrollPageCursor, useInitEvents } from '../../hooks.js';
+import {
+  useUIPreProcessor,
+  useScrollPageCursor,
+  useInitEvents,
+  publishHistory,
+  pushHistory,
+  type HistoryEntry,
+} from '../../hooks.js';
 import {
   createDesignerSelection,
   getDesignerSelectionPageIndex,
@@ -58,6 +66,13 @@ const scaleDragPosAdjustment = (adjustment: number, scale: number): number => {
   return 0;
 };
 
+const ZOOM_FACTOR = 1.2;
+const MIN_ZOOM = 0.25;
+
+const zoomIn = (z: number, maxZoom: number) =>
+  Math.min(Math.round(z * ZOOM_FACTOR * 100) / 100, maxZoom);
+const zoomOut = (z: number) => Math.max(Math.round((z / ZOOM_FACTOR) * 100) / 100, MIN_ZOOM);
+
 const TemplateEditor = ({
   template,
   size,
@@ -76,8 +91,9 @@ const TemplateEditor = ({
   onChangeTemplate: (t: Template) => void;
   onPageCursorChange: (newPageCursor: number, totalPages: number) => void;
 }) => {
-  const past = useRef<SchemaForUI[][]>([]);
-  const future = useRef<SchemaForUI[][]>([]);
+  const past = useRef<HistoryEntry[]>([]);
+  const future = useRef<HistoryEntry[]>([]);
+  const revision = useRef(0);
   const canvasRef = useRef<HTMLDivElement>(null);
   const paperRefs = useRef<HTMLDivElement[]>([]);
 
@@ -91,13 +107,21 @@ const TemplateEditor = ({
   const [schemasList, setSchemasList] = useState<SchemaForUI[][]>([[]] as SchemaForUI[][]);
   const [pageCursor, setPageCursor] = useState(0);
   const [localBasePdf, setLocalBasePdf] = useState<BasePdf>(template.basePdf);
+  const schemasListRef = useRef(schemasList);
+  const basePdfRef = useRef(localBasePdf);
+  schemasListRef.current = schemasList;
+  basePdfRef.current = localBasePdf;
+  const currentTemplate = useMemo<Template>(
+    () => ({ ...template, basePdf: localBasePdf }),
+    [template, localBasePdf],
+  );
   const [zoomLevel, setZoomLevel] = useState(options.zoomLevel ?? 1);
   const [sidebarOpen, setSidebarOpen] = useState(options.sidebarOpen ?? true);
   const [canvasHeight, setCanvasHeight] = useState(0);
   const [prevTemplate, setPrevTemplate] = useState<Template | null>(null);
 
   const { backgrounds, pageSizes, scale, error, refresh } = useUIPreProcessor({
-    template,
+    template: currentTemplate,
     size,
     zoomLevel,
     maxZoom,
@@ -192,31 +216,57 @@ const TemplateEditor = ({
     }
   }, [options.sidebarOpen]);
 
+  /** Sayfa tuvalin yaklaşık %80'ini kaplayacak zoom. Rulo fişte yalnız genişlik. */
+  const fitZoom = useCallback(() => {
+    const bp = localBasePdf;
+    if (!isBlankPdf(bp)) return 1;
+    const viewW = sidebarOpen
+      ? size.width - LEFT_SIDEBAR_WIDTH - RIGHT_SIDEBAR_WIDTH
+      : size.width - LEFT_SIDEBAR_WIDTH;
+    const viewH = size.height - RULER_HEIGHT * ZOOM;
+    const availW = viewW * 0.8;
+    const availH = viewH * 0.8;
+    const paperW = bp.width * ZOOM;
+    const paperH = bp.height * ZOOM;
+    if (paperW <= 0 || paperH <= 0 || availW <= 0 || availH <= 0) return 1;
+    const cap = (view: number, paper: number) => (view / paper > 1 ? 1 : view / paper);
+    const internal = Math.min(cap(size.width, paperW), cap(size.height - RULER_HEIGHT, paperH));
+    const desired =
+      bp.height >= 200 ? availW / paperW : Math.min(availW / paperW, availH / paperH);
+    const z = internal > 0.01 ? desired / internal : desired;
+    return Math.min(Math.max(Math.round(z * 100) / 100, MIN_ZOOM), maxZoom);
+  }, [localBasePdf, maxZoom, sidebarOpen, size]);
+
+  const fittedPaper = useRef('');
+  useEffect(() => {
+    if (size.width < 80 || size.height < 80) return;
+    const paper = isBlankPdf(localBasePdf)
+      ? `${localBasePdf.width}x${localBasePdf.height}`
+      : 'file';
+    if (fittedPaper.current === paper) return;
+    fittedPaper.current = paper;
+    setZoomLevel(fitZoom());
+  }, [fitZoom, localBasePdf, size.height, size.width]);
+
   // Ctrl+Tekerlek ve Ctrl+=/- ile zoom
   useEffect(() => {
-    const zoomStep = 0.25;
-    const minZoom = 0.25;
-
     const handleWheel = (e: WheelEvent) => {
       if (!e.ctrlKey) return;
       e.preventDefault();
-      setZoomLevel((prev) => {
-        const next = e.deltaY < 0 ? prev + zoomStep : prev - zoomStep;
-        return Math.min(Math.max(minZoom, next), maxZoom);
-      });
+      setZoomLevel((prev) => (e.deltaY < 0 ? zoomIn(prev, maxZoom) : zoomOut(prev)));
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!e.ctrlKey) return;
       if (e.key === '=' || e.key === '+') {
         e.preventDefault();
-        setZoomLevel((prev) => Math.min(prev + zoomStep, maxZoom));
+        setZoomLevel((prev) => zoomIn(prev, maxZoom));
       } else if (e.key === '-') {
         e.preventDefault();
-        setZoomLevel((prev) => Math.max(prev - zoomStep, minZoom));
+        setZoomLevel((prev) => zoomOut(prev));
       } else if (e.key === '0') {
         e.preventDefault();
-        setZoomLevel(1);
+        setZoomLevel(fitZoom());
       }
     };
 
@@ -227,7 +277,7 @@ const TemplateEditor = ({
       canvasEl?.removeEventListener('wheel', handleWheel);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [maxZoom]);
+  }, [fitZoom, maxZoom]);
 
   useScrollPageCursor({
     ref: canvasRef,
@@ -257,14 +307,23 @@ const TemplateEditor = ({
 
   const commitSchemas = useCallback(
     (newSchemas: SchemaForUI[]) => {
+      const currentList = schemasListRef.current;
+      const currentPage = currentList[pageCursor] ?? [];
+      if (JSON.stringify(currentPage) === JSON.stringify(newSchemas)) return;
+      revision.current += 1;
       future.current = [];
-      past.current.push(cloneDeep(schemasList[pageCursor]));
-      const _schemasList = cloneDeep(schemasList);
+      pushHistory(past.current, {
+        schemas: cloneDeep(currentPage),
+        basePdf: cloneDeep(basePdfRef.current),
+      });
+      const _schemasList = cloneDeep(currentList);
       _schemasList[pageCursor] = newSchemas;
+      schemasListRef.current = _schemasList;
       setSchemasList(_schemasList);
-      onChangeTemplate(schemasList2template(_schemasList, template.basePdf));
+      onChangeTemplate(schemasList2template(_schemasList, basePdfRef.current));
+      publishHistory(past.current.length, future.current.length);
     },
-    [template, schemasList, pageCursor, onChangeTemplate],
+    [pageCursor, onChangeTemplate],
   );
 
   const removeSchemas = useCallback(
@@ -279,24 +338,29 @@ const TemplateEditor = ({
     (objs) => {
       _changeSchemas({
         objs,
-        schemas: schemasList[pageCursor],
-        basePdf: template.basePdf,
+        schemas: schemasListRef.current[pageCursor],
+        basePdf: basePdfRef.current,
         pluginsRegistry,
         pageSize: pageSizes[pageCursor],
         commitSchemas,
       });
     },
-    [commitSchemas, pageCursor, schemasList, pluginsRegistry, pageSizes, template.basePdf],
+    [commitSchemas, pageCursor, schemasList, pluginsRegistry, pageSizes, localBasePdf],
   );
 
   useInitEvents({
     pageCursor,
     pageSizes,
     activeElements,
-    template,
+    template: currentTemplate,
     schemasList,
+    schemasListRef,
+    basePdfRef,
+    setBasePdf: setLocalBasePdf,
+    revision,
     changeSchemas,
     commitSchemas,
+    onChangeTemplate,
     removeSchemas,
     onSaveTemplate,
     past,
@@ -308,17 +372,29 @@ const TemplateEditor = ({
 
   const onChangeBasePdf = useCallback(
     (newBasePdf: BasePdf) => {
+      if (JSON.stringify(basePdfRef.current) === JSON.stringify(newBasePdf)) return;
+      revision.current += 1;
+      future.current = [];
+      pushHistory(past.current, {
+        schemas: cloneDeep(schemasListRef.current[pageCursor] ?? []),
+        basePdf: cloneDeep(basePdfRef.current),
+      });
+      basePdfRef.current = newBasePdf;
       setLocalBasePdf(newBasePdf);
-      const newTemplate = schemasList2template(schemasList, newBasePdf);
+      const newTemplate = schemasList2template(schemasListRef.current, newBasePdf);
       onChangeTemplate(newTemplate);
+      publishHistory(past.current.length, future.current.length);
       void refresh(newTemplate);
     },
-    [schemasList, onChangeTemplate, refresh],
+    [pageCursor, onChangeTemplate, refresh],
   );
 
   const updateTemplate = useCallback(
     async (newTemplate: Template, preservePage = false) => {
+      const rev = revision.current;
       const sl = await template2SchemasList(newTemplate);
+      if (rev !== revision.current) return;
+      schemasListRef.current = sl;
       setSchemasList(sl);
       onEditEnd();
       if (!preservePage) {
@@ -384,13 +460,70 @@ const TemplateEditor = ({
     commitSchemas(sortedSchemas);
   };
 
+  type LayerMove = 'front' | 'back' | 'forward' | 'backward';
+
+  const moveLayer = useCallback(
+    (dir: LayerMove, schemaId?: string) => {
+      const ids = schemaId ? [schemaId] : activeElements.map((ae) => ae.id);
+      const list = schemasListRef.current[pageCursor] ?? [];
+      if (ids.length === 0 || list.length < 2) return;
+      const isSel = (s: SchemaForUI) => ids.includes(s.id);
+
+      let next: SchemaForUI[];
+      if (dir === 'front') {
+        next = [...list.filter((s) => !isSel(s)), ...list.filter(isSel)];
+      } else if (dir === 'back') {
+        next = [...list.filter(isSel), ...list.filter((s) => !isSel(s))];
+      } else if (dir === 'forward') {
+        next = [...list];
+        for (let i = next.length - 2; i >= 0; i--) {
+          if (isSel(next[i]) && !isSel(next[i + 1])) [next[i], next[i + 1]] = [next[i + 1], next[i]];
+        }
+      } else {
+        next = [...list];
+        for (let i = 1; i < next.length; i++) {
+          if (isSel(next[i]) && !isSel(next[i - 1])) [next[i], next[i - 1]] = [next[i - 1], next[i]];
+        }
+      }
+      if (next.every((s, i) => s.id === list[i].id)) return;
+      commitSchemas(next);
+    },
+    [activeElements, schemasList, pageCursor, commitSchemas],
+  );
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey) return;
+      const target = e.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT')
+      ) {
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && (e.key === ']' || e.key === '}' || e.code === 'BracketRight')) {
+        e.preventDefault();
+        moveLayer(e.shiftKey ? 'front' : 'forward');
+      }
+      if ((e.ctrlKey || e.metaKey) && (e.key === '[' || e.key === '{' || e.code === 'BracketLeft')) {
+        e.preventDefault();
+        moveLayer(e.shiftKey ? 'back' : 'backward');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [moveLayer]);
+
   const onChangeHoveringSchemaId = (id: string | null) => {
     setHoveringSchemaId(id);
   };
 
   const updatePage = async (sl: SchemaForUI[][], newPageCursor: number) => {
     setPageCursor(newPageCursor);
-    const newTemplate = schemasList2template(sl, template.basePdf);
+    const newTemplate = schemasList2template(sl, localBasePdf);
     onChangeTemplate(newTemplate);
     await updateTemplate(newTemplate, true);
     void refresh(newTemplate);
@@ -469,7 +602,7 @@ const TemplateEditor = ({
         }}
         onDragStart={onEditEnd}
       >
-        <LeftSidebar height={canvasHeight} scale={scale} basePdf={template.basePdf} />
+        <LeftSidebar height={canvasHeight} scale={scale} basePdf={localBasePdf} />
 
         <div
           style={{
@@ -492,6 +625,9 @@ const TemplateEditor = ({
             }}
             zoomLevel={zoomLevel}
             setZoomLevel={setZoomLevel}
+            onZoomIn={() => setZoomLevel((prev) => zoomIn(prev, maxZoom))}
+            onZoomOut={() => setZoomLevel((prev) => zoomOut(prev))}
+            onFit={() => setZoomLevel(fitZoom())}
             {...pageManipulation}
           />
 
@@ -518,12 +654,13 @@ const TemplateEditor = ({
             deselectSchema={onEditEnd}
             sidebarOpen={sidebarOpen}
             setSidebarOpen={setSidebarOpen}
+            onMoveLayer={moveLayer}
           />
 
           <Canvas
             ref={canvasRef}
             paperRefs={paperRefs}
-            basePdf={template.basePdf}
+            basePdf={localBasePdf}
             hoveringSchemaId={hoveringSchemaId}
             onChangeHoveringSchemaId={onChangeHoveringSchemaId}
             height={size.height - RULER_HEIGHT * ZOOM}

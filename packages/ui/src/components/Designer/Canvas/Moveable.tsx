@@ -10,6 +10,7 @@ import { uuid } from '../../../helper.js';
 import { theme } from 'antd';
 
 type Props = {
+  scale: number;
   target: HTMLElement[];
   bounds: { left: number; top: number; bottom: number; right: number };
   horizontalGuidelines: number[];
@@ -51,6 +52,7 @@ const Moveable = (props: Props, ref: Ref<MoveableComponent>) => {
   return (
     <MoveableComponent
       className={uniqueClassName}
+      zoom={props.scale > 0 ? 1 / props.scale : 1}
       rootContainer={document ? document.body : undefined}
       snappable
       draggable

@@ -176,7 +176,7 @@ function FormAndViewerApp() {
           template,
           inputs: resolvedInputs,
           options: {
-            font: getFontsData(),
+            font: await getFontsData(),
             lang: 'en',
             labels: { 'signature.clear': 'Clear' },
             theme: {

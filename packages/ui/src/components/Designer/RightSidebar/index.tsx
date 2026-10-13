@@ -69,6 +69,7 @@ const Sidebar = (props: SidebarProps) => {
             changeSchemas={props.changeSchemas}
             basePdf={props.basePdf}
             onChangeBasePdf={props.onChangeBasePdf}
+            onMoveLayer={props.onMoveLayer}
           />
         ) : (
           <DetailView {...props} activeSchema={getLastActiveSchema()} />

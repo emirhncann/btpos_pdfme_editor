@@ -1,0 +1,25 @@
+{
+  "name": "btpos-editor",
+  "version": "6.2.4-btpos.2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "@pdfme/common": "6.2.4-btpos.2",
+    "@pdfme/generator": "6.2.4-btpos.2",
+    "@pdfme/schemas": "6.2.4-btpos.2",
+    "@pdfme/ui": "6.2.4-btpos.2",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.28",
+    "@types/react-dom": "^18.2.7",
+    "@vitejs/plugin-react": "^6.0.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.0.14"
+  }
+}

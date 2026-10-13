@@ -30,7 +30,8 @@
     "packages/generator",
     "packages/manipulator",
     "packages/ui",
-    "packages/cli"
+    "packages/cli",
+    "btpos-editor"
   ],
   "scripts": {
     "link-workspaces": "./scripts/link-workspaces.sh",
@@ -48,7 +49,8 @@
     "test:packages": "vp run --filter '@pdfme/*' --filter '!@pdfme/cli' test",
     "test:cli": "npm run test:run -w packages/cli --",
     "lint": "vp run --filter '@pdfme/*' lint && npm --prefix playground run lint",
-    "lint:fix": "vp lint -c .oxlintrc.json packages/cli/src packages/common/src packages/converter/src packages/generator/src packages/jsx/src packages/manipulator/src packages/pdf-lib/src packages/schemas/src packages/ui/src --fix && npm --prefix playground run lint -- --fix"
+    "lint:fix": "vp lint -c .oxlintrc.json packages/cli/src packages/common/src packages/converter/src packages/generator/src packages/jsx/src packages/manipulator/src packages/pdf-lib/src packages/schemas/src packages/ui/src --fix && npm --prefix playground run lint -- --fix",
+    "pack:btpos": "node scripts/pack-btpos.mjs"
   },
   "devDependencies": {
     "@types/node": "^25.9.1",
