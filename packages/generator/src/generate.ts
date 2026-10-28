@@ -263,7 +263,16 @@ const generate = async (props: GenerateProps): Promise<Uint8Array<ArrayBuffer>> 
 
   postProcessing({ pdfDoc, options });
 
-  return pdfDoc.save();
+  const barcodeWarnings = _cache.get('btpos.barcodeWarnings');
+  const warnings = Array.isArray(barcodeWarnings)
+    ? barcodeWarnings.filter((item): item is string => typeof item === 'string')
+    : [];
+  const collectWarnings = (options as { collectWarnings?: string[] }).collectWarnings;
+  if (Array.isArray(collectWarnings)) collectWarnings.push(...warnings);
+
+  const bytes = await pdfDoc.save();
+  Object.defineProperty(bytes, 'warnings', { value: warnings, enumerable: false });
+  return bytes;
 };
 
 export default generate;

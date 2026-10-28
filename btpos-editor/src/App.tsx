@@ -12,6 +12,7 @@ import etiket50 from './samples/etiket-50x30-raf.json';
 import satis58 from './samples/satis-58.json';
 import satis80 from './samples/satis-80.json';
 import { blankTemplate } from './templates';
+import { insertVariable, type BtposVariable } from './insertVariable';
 import { VariablesPanel } from './VariablesPanel';
 
 const knownTypes = [
@@ -196,6 +197,21 @@ export function App() {
     });
   };
 
+  const handleInsertVariable = (variable: BtposVariable) => {
+    const designer = designerRef.current;
+    if (!designer) return;
+    const { template } = insertVariable(
+      designer.getTemplate(),
+      variable,
+      btposPlugins,
+      designer.getPageCursor(),
+    );
+    designer.updateTemplate(template);
+    const current = designer.getTemplate();
+    hasDesignRef.current = true;
+    postToAdmin({ type: 'btpos:dirty', dirty: JSON.stringify(current) !== baselineRef.current });
+  };
+
   const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -269,7 +285,7 @@ export function App() {
         <span style={{ color: '#6b7280', fontSize: 12, maxWidth: 280 }}>
           Tuvalde örnek değerler gösterilir; alana çift tıklayınca değişken adı görünür.
         </span>
-        <VariablesPanel />
+        <VariablesPanel onInsert={handleInsertVariable} />
         <label style={{ fontSize: 13 }}>
           Örnekten başla{' '}
           <select

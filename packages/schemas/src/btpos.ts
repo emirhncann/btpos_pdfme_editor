@@ -1,3 +1,4 @@
+import type { Plugin, Schema } from '@pdfme/common';
 import text from './text/index.js';
 import multiVariableText from './multiVariableText/index.js';
 import table from './tables/index.js';
@@ -6,6 +7,7 @@ import { rectangle, ellipse } from './shapes/rectAndEllipse.js';
 import image from './graphics/image.js';
 import svg from './graphics/svg.js';
 import barcodes from './barcodes/index.js';
+import { createBtposBarcodeAutoPlugin } from './btposBarcodeAuto.js';
 import dateTime from './date/dateTime.js';
 import spacer from './spacer.js';
 import productList from './productList/index.js';
@@ -28,6 +30,11 @@ export const btposPlugins = {
   'Tarih/Saat': dateTime,
   Boşluk: spacer,
   'QR Kod': barcodes.qrcode,
+  'Barkod (otomatik)': createBtposBarcodeAutoPlugin({
+    pdf: barcodes.ean13.pdf as Plugin<Schema>['pdf'],
+    ui: barcodes.ean13.ui as Plugin<Schema>['ui'],
+    icon: barcodes.ean13.icon,
+  }),
   'EAN-13': barcodes.ean13,
   'EAN-8': barcodes.ean8,
   Code128: barcodes.code128,

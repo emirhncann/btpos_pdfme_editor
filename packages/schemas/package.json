@@ -1,6 +1,6 @@
 {
   "name": "@pdfme/schemas",
-  "version": "6.2.4-btpos.2",
+  "version": "6.2.4-btpos.4",
   "description": "TypeScript base PDF generator and React base UI. Open source, developed by the community, and completely free to use under the MIT license!",
   "keywords": [
     "pdf",
@@ -83,7 +83,7 @@
     "test": "vitest run --config ../../vitest.config.ts"
   },
   "dependencies": {
-    "@pdfme/pdf-lib": "6.2.4-btpos.2",
+    "@pdfme/pdf-lib": "6.2.4-btpos.4",
     "air-datepicker": "^3.6.0",
     "bwip-js": "^4.11.1",
     "date-fns": "^4.4.0",
@@ -93,7 +93,7 @@
     "signature_pad": "^5.1.3"
   },
   "devDependencies": {
-    "@pdfme/common": "6.2.4-btpos.2",
+    "@pdfme/common": "6.2.4-btpos.4",
     "@types/bwip-js": "^3.2.1",
     "@types/fontkit": "^2.0.9",
     "@types/pngjs": "^6.0.2",
@@ -102,6 +102,6 @@
     "pngjs": "^7.0.0"
   },
   "peerDependencies": {
-    "@pdfme/common": "6.2.4-btpos.2"
+    "@pdfme/common": "6.2.4-btpos.4"
   }
 }

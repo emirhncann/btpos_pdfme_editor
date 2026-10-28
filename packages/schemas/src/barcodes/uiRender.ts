@@ -3,6 +3,14 @@ import { UIRenderProps } from '@pdfme/common';
 import type { BarcodeSchema } from './types.js';
 import { validateBarcodeInput, createBarCode } from './helper.js';
 import { addAlphaToHex, isEditable, createErrorElm } from '../utils.js';
+import {
+  forcedSymbologyOf,
+  isResolvedBarcodeType,
+  logUnencodableBarcode,
+  narrowBarcodeWarning,
+  resolveSymbology,
+} from '../btposBarcodeAuto.js';
+import type { BarcodeTypes } from './types.js';
 
 const fullSize = { width: '100%', height: '100%' };
 
@@ -81,6 +89,11 @@ export const uiRender = async (arg: UIRenderProps<BarcodeSchema>) => {
     }
   }
 
+  if (isResolvedBarcodeType(schema.type)) {
+    await paintResolvedBarcode(container, schema, value, mode !== 'form');
+    return;
+  }
+
   if (!value) return;
   try {
     if (!validateBarcodeInput(schema.type, value))
@@ -90,5 +103,49 @@ export const uiRender = async (arg: UIRenderProps<BarcodeSchema>) => {
   } catch (err) {
     console.error(`[@pdfme/ui] ${String(err)}`);
     container.appendChild(createErrorElm());
+  }
+};
+
+const paintResolvedBarcode = async (
+  container: HTMLDivElement,
+  schema: BarcodeSchema,
+  value: string,
+  showFitWarning: boolean,
+) => {
+  const picked = resolveSymbology(value, forcedSymbologyOf(schema));
+  if (!picked) {
+    const text = (value ?? '').trim();
+    if (text) logUnencodableBarcode(text);
+    return;
+  }
+  const warning = await narrowBarcodeWarning(picked.bcid, picked.text, schema.width);
+  try {
+    const includetext = String(schema.type) === 'btposBarcodeAuto' ? true : schema.includetext !== false;
+    const imgElm = await createBarcodeImageElm(
+      { ...schema, type: picked.bcid as BarcodeTypes, includetext },
+      picked.text,
+    );
+    container.appendChild(imgElm);
+  } catch (err) {
+    console.warn(`[@pdfme/schemas] Barkod çizilemedi: ${picked.text}`, err);
+    return;
+  }
+  if (showFitWarning && warning) {
+    const badge = document.createElement('div');
+    badge.textContent = '⚠';
+    badge.title = warning;
+    const badgeStyle: CSS.Properties = {
+      position: 'absolute',
+      top: '0',
+      right: '1px',
+      zIndex: 2,
+      color: '#dc2626',
+      fontSize: '11px',
+      lineHeight: '1',
+      pointerEvents: 'none',
+    };
+    Object.assign(badge.style, badgeStyle);
+    container.style.position = 'relative';
+    container.appendChild(badge);
   }
 };

@@ -150,6 +150,11 @@ export const createBarCode = async (arg: {
 
   const bcid = barCodeType2Bcid(type);
   const scale = 5;
+  // EAN/UPC: bwip-js'in standart yerleşimi (ilk hane solda, 6+6 grup;
+  // uzun kılavuz çubuklar rakam gruplarının arasına iner). 'center' + yukarı
+  // kaydırma bu ailede rakamları tek satırda topluyor ve kılavuzları rakamların üstüne bindiriyordu.
+  const EAN_UPC = ['ean13', 'ean8', 'upca', 'upce'];
+  const isEanUpc = EAN_UPC.includes(String(bcid));
   const bwipjsArg: RenderOptions = {
     bcid,
     text: input,
@@ -157,12 +162,11 @@ export const createBarCode = async (arg: {
     height,
     scale,
     includetext,
-    textxalign: 'center',
+    ...(isEanUpc ? {} : { textxalign: 'center' as const }),
   };
-  const textBelowBars =
+  const hasText =
     includetext && type !== 'qrcode' && type !== 'gs1datamatrix' && type !== 'pdf417';
-  // Negative offset moves the digits down, off the bars.
-  if (textBelowBars) bwipjsArg.textyoffset = -2;
+  if (hasText && !isEanUpc) bwipjsArg.textyoffset = -2;
 
   if (backgroundColor) bwipjsArg.backgroundcolor = mapHexColorForBwipJsLib(backgroundColor);
   if (barColor) bwipjsArg.barcolor = mapHexColorForBwipJsLib(barColor);
@@ -173,7 +177,7 @@ export const createBarCode = async (arg: {
 
   // The field is shorter than bars+text, and the image is stretched to fill it.
   // Shorten the bars so the text gap survives that stretch.
-  if (textBelowBars && width > 0 && height > 2) {
+  if (hasText && width > 0 && height > 2) {
     const full = pngSize(res);
     const boxAspect = width / height;
     if (full && full.width / full.height < boxAspect * 0.98) {
@@ -198,6 +202,21 @@ export const createBarCode = async (arg: {
 const pngSize = (buf: Buffer): { width: number; height: number } | null => {
   if (buf.length < 24 || buf[0] !== 0x89) return null;
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+};
+
+/** Dar çubuk sayısı. Alan genişliği buna bölününce milimetre cinsinden çubuk kalınlığı çıkar. */
+export const countBarcodeModules = async (bcid: string, text: string): Promise<number> => {
+  const scale = 2;
+  const buf = await renderBarcodePng({
+    bcid,
+    text,
+    scale,
+    height: 10,
+    includetext: false,
+  });
+  const size = pngSize(buf);
+  if (!size || size.width <= 0) return Number.POSITIVE_INFINITY;
+  return size.width / scale;
 };
 
 const renderBarcodePng = async (bwipjsArg: RenderOptions): Promise<Buffer> => {

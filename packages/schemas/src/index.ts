@@ -43,6 +43,14 @@ export {
 export { getDynamicHeightsForTable, getDynamicLayoutForTable } from './tables.js';
 export { default as productList } from './productList/index.js';
 export { btposPlugins } from './btpos.js';
+export {
+  barcodeFitWarning,
+  gtinCheckOk,
+  pickSymbology,
+  resolveSymbology,
+  MIN_BAR_MM,
+  BARCODE_WARNINGS_KEY,
+} from './btposBarcodeAuto.js';
 export { BTPOS_FONTS } from './btposFonts.js';
 export {
   DEFAULT_PRODUCT_COLUMNS,
