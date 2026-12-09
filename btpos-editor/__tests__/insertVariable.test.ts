@@ -138,12 +138,17 @@ describe('insertVariable', () => {
     expect(added.position.y + added.height).toBeLessThanOrEqual(30);
   });
 
-  test('KDV tablosunun başlıkları KDV / Matrah / Tutar olur', () => {
+  test('KDV tablosunun başlıkları KDV % / Matrah / KDV / Toplam olur', () => {
     const variable: BtposVariable = {
       key: 'vat_groups',
-      label: 'KDV',
+      label: 'KDV grupları (matrah)',
       kind: 'table',
-      example: '[["%1","10.00","0.10"],["%20","30.00","6.00"]]',
+      columns: ['KDV %', 'Matrah', 'KDV', 'Toplam'],
+      sample: [
+        ['%1', '50,00', '0,50', '50,50'],
+        ['%10', '100,00', '10,00', '110,00'],
+        ['%20', '250,00', '50,00', '300,00'],
+      ],
     };
     const { template, name } = insertVariable(blank(), variable, plugins);
     const added = template.schemas[0][1] as typeof template.schemas[0][1] & {
@@ -153,14 +158,30 @@ describe('insertVariable', () => {
     };
     expect(name).toBe('vat_groups');
     expect(added.type).toBe('table');
-    expect(added.head).toEqual(['KDV', 'Matrah', 'Tutar']);
-    expect(added.headWidthPercentages).toEqual([33.3, 33.3, 33.4]);
-    expect(JSON.parse(added.content)).toEqual([
-      ['%1', '10.00', '0.10'],
-      ['%20', '30.00', '6.00'],
-    ]);
+    expect(added.head).toEqual(['KDV %', 'Matrah', 'KDV', 'Toplam']);
+    expect(added.headWidthPercentages).toEqual([25, 25, 25, 25]);
+    expect(JSON.parse(added.content)).toEqual(variable.sample);
     expect(added.width).toBe(71);
-    expect(added.height).toBe(12);
+    expect(added.height).toBe(18);
+  });
+
+  test('ödeme listesinin adı payment_list olur ve çakışınca artar', () => {
+    const variable: BtposVariable = {
+      key: 'payment_list',
+      label: 'Ödeme yöntemleri',
+      kind: 'table',
+      columns: ['Ödeme', 'Tutar', 'Banka'],
+      sample: [
+        ['Nakit', '100,00', ''],
+        ['Kart', '200,00', 'Ziraat'],
+      ],
+    };
+    const first = insertVariable(blank(), variable, plugins);
+    const second = insertVariable(first.template, variable, plugins);
+    const added = first.template.schemas[0][1] as typeof first.template.schemas[0][1] & { head: string[] };
+    expect(first.name).toBe('payment_list');
+    expect(second.name).toBe('payment_list_2');
+    expect(added.head).toEqual(['Ödeme', 'Tutar', 'Banka']);
   });
 
   test('ödeme tablosunun başlıkları Ödeme / Tutar olur', () => {
@@ -178,6 +199,7 @@ describe('insertVariable', () => {
     expect(added.name).toBe('sale_payments_table');
     expect(added.head).toEqual(['Ödeme', 'Tutar']);
     expect(added.headWidthPercentages).toEqual([50, 50]);
+    expect(added.height).toBe(14);
   });
 
   test('product.barcode öğesinin adı değişken anahtarı ve tipi otomatik barkod olur', () => {

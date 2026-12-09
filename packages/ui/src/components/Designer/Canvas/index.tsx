@@ -18,8 +18,15 @@ import {
   ChangeSchemas,
   BasePdf,
   isBlankPdf,
+  isThermalRollPdf,
   replacePlaceholders,
 } from '@pdfme/common';
+import {
+  growMultilineTextFields,
+  listSourceOfField,
+  sampleListContent,
+  type GrowSchema,
+} from '@pdfme/schemas';
 import { OptionsContext, PluginsRegistry } from '../../../contexts.js';
 import { X } from 'lucide-react';
 import { RULER_HEIGHT, RIGHT_SIDEBAR_WIDTH, DESIGNER_CLASSNAME } from '../../../constants.js';
@@ -136,6 +143,60 @@ const Canvas = (props: Props, ref: Ref<HTMLDivElement>) => {
     }
     return flat;
   }, [sampleData]);
+
+  // Rulo fişte örnek veri: çok satırlı metin kasadaki gibi uzar. Kayıtlı koordinat değişmez;
+  // sürükleyince görünen kayma geri alınır.
+  const previewLayout = useMemo(() => {
+    const drawn = new Map<string, SchemaForUI>();
+    const adjust = new Map<string, { dy: number; dh: number }>();
+    if (!sampleData || !isBlankPdf(basePdf) || !isThermalRollPdf(basePdf)) return { drawn, adjust };
+
+    schemasList.forEach((page, pageIndex) => {
+      const variables = {
+        ...schemasList.flat().reduce(
+          (acc, s) => {
+            acc[s.name] = s.content || '';
+            return acc;
+          },
+          {} as Record<string, string>,
+        ),
+        ...sampleData,
+        totalPages: schemasList.length,
+        currentPage: pageIndex + 1,
+      };
+      const inputs: Record<string, unknown> = {};
+      for (const schema of page) {
+        const type = schema.type ?? 'text';
+        if (type !== 'text' && type !== '') continue;
+        const content = schema.content || '';
+        inputs[schema.name] = content.includes('{')
+          ? replacePlaceholders({ content, variables, schemas: schemasList })
+          : content;
+      }
+      const clones: GrowSchema[] = page.map((schema) => ({
+        ...schema,
+        position: { ...schema.position },
+      }));
+      growMultilineTextFields(clones, inputs);
+      page.forEach((schema, i) => {
+        const grown = clones[i];
+        const y = Number(grown.position?.y ?? schema.position.y);
+        const h = Number(grown.height ?? schema.height);
+        const dy = round(y - schema.position.y, 2);
+        const dh = round(h - schema.height, 2);
+        if (Math.abs(dy) > 0.001 || Math.abs(dh) > 0.001) {
+          adjust.set(schema.id, { dy, dh });
+          drawn.set(schema.id, { ...schema, position: { ...schema.position, y }, height: h });
+        }
+      });
+    });
+    return { drawn, adjust };
+  }, [sampleData, schemasList, basePdf]);
+
+  const commitY = (id: string, visualY: number) =>
+    round(visualY - (previewLayout.adjust.get(id)?.dy ?? 0), 2);
+  const commitH = (id: string, visualH: number) =>
+    round(visualH - (previewLayout.adjust.get(id)?.dh ?? 0), 2);
   const verticalGuides = useRef<GuidesInterface[]>([]);
   const horizontalGuides = useRef<GuidesInterface[]>([]);
   const moveable = useRef<MoveableComponent>(null);
@@ -181,7 +242,7 @@ const Canvas = (props: Props, ref: Ref<HTMLDivElement>) => {
     if (prevSchemaKeys === schemaKeys) {
       moveable.current?.updateRect();
     }
-  }, [pageCursor, schemasList, prevSchemas]);
+  }, [pageCursor, schemasList, prevSchemas, previewLayout]);
 
   const onDrag = ({ target, top, left }: OnDrag) => {
     const { width: _width, height: _height } = target.style;
@@ -207,14 +268,14 @@ const Canvas = (props: Props, ref: Ref<HTMLDivElement>) => {
   const onDragEnd = ({ target }: { target: HTMLElement | SVGElement }) => {
     const { top, left } = target.style;
     changeSchemas([
-      { key: 'position.y', value: fmt(top), schemaId: target.id },
+      { key: 'position.y', value: commitY(target.id, fmt(top)), schemaId: target.id },
       { key: 'position.x', value: fmt(left), schemaId: target.id },
     ]);
   };
 
   const onDragEnds = ({ targets }: { targets: (HTMLElement | SVGElement)[] }) => {
     const arg = targets.map(({ style: { top, left }, id }) => [
-      { key: 'position.y', value: fmt(top), schemaId: id },
+      { key: 'position.y', value: commitY(id, fmt(top)), schemaId: id },
       { key: 'position.x', value: fmt(left), schemaId: id },
     ]);
     changeSchemas(flatten(arg));
@@ -243,11 +304,13 @@ const Canvas = (props: Props, ref: Ref<HTMLDivElement>) => {
   const onResizeEnd = ({ target }: { target: HTMLElement | SVGElement }) => {
     const { id, style } = target;
     const { width, height, top, left } = style;
+    const y = commitY(id, fmt(top));
+    const h = commitH(id, fmt(height));
     changeSchemas([
       { key: 'position.x', value: fmt(left), schemaId: id },
-      { key: 'position.y', value: fmt(top), schemaId: id },
+      { key: 'position.y', value: y, schemaId: id },
       { key: 'width', value: fmt(width), schemaId: id },
-      { key: 'height', value: fmt(height), schemaId: id },
+      { key: 'height', value: h, schemaId: id },
     ]);
 
     const targetSchema = schemasList[pageCursor].find((schema) => schema.id === id);
@@ -255,16 +318,16 @@ const Canvas = (props: Props, ref: Ref<HTMLDivElement>) => {
     if (!targetSchema) return;
 
     targetSchema.position.x = fmt(left);
-    targetSchema.position.y = fmt(top);
+    targetSchema.position.y = y;
     targetSchema.width = fmt(width);
-    targetSchema.height = fmt(height);
+    targetSchema.height = h;
   };
 
   const onResizeEnds = ({ targets }: { targets: (HTMLElement | SVGElement)[] }) => {
     const arg = targets.map(({ style: { width, height, top, left }, id }) => [
       { key: 'width', value: fmt(width), schemaId: id },
-      { key: 'height', value: fmt(height), schemaId: id },
-      { key: 'position.y', value: fmt(top), schemaId: id },
+      { key: 'height', value: commitH(id, fmt(height)), schemaId: id },
+      { key: 'position.y', value: commitY(id, fmt(top)), schemaId: id },
       { key: 'position.x', value: fmt(left), schemaId: id },
     ]);
     changeSchemas(flatten(arg));
@@ -484,10 +547,19 @@ const Canvas = (props: Props, ref: Ref<HTMLDivElement>) => {
               : 'viewer';
           const showRaw = mode === 'designer';
 
+          const drawn = previewLayout.drawn.get(schema.id) ?? schema;
           const content = schema.content || '';
           let value = content;
+          const isListField = schema.type === 'table' || schema.type === 'product-list';
 
-          if (!showRaw && (schema.readOnly || (sampleData && content.includes('{')))) {
+          if (!showRaw && sampleData && isListField) {
+            const source = listSourceOfField(schema.name);
+            // Ürün listesinin kayıtlı satırları durur. Adı KDV/ödeme olanlar ve
+            // adı ürün listesi sayılan düz tablolar örnek satırla çizilir.
+            if (source !== 'sale_items' || schema.type === 'table') {
+              value = sampleListContent(schema.name);
+            }
+          } else if (!showRaw && (schema.readOnly || (sampleData && content.includes('{')))) {
             const variables = {
               ...schemasList.flat().reduce(
                 (acc, s) => {
@@ -509,10 +581,10 @@ const Canvas = (props: Props, ref: Ref<HTMLDivElement>) => {
           const overflowsPadding =
             page &&
             isBlankPdf(basePdf) &&
-            (schema.position.x < basePdf.padding[3] - 0.05 ||
-              schema.position.y < basePdf.padding[0] - 0.05 ||
-              schema.position.x + schema.width > page.width - basePdf.padding[1] + 0.05 ||
-              schema.position.y + schema.height > page.height - basePdf.padding[2] + 0.05);
+            (drawn.position.x < basePdf.padding[3] - 0.05 ||
+              drawn.position.y < basePdf.padding[0] - 0.05 ||
+              drawn.position.x + drawn.width > page.width - basePdf.padding[1] + 0.05 ||
+              drawn.position.y + drawn.height > page.height - basePdf.padding[2] + 0.05);
           const borderColor = overflowsPadding
             ? '#e53e3e'
             : schema.readOnly && hoveringSchemaId !== schema.id
@@ -522,7 +594,7 @@ const Canvas = (props: Props, ref: Ref<HTMLDivElement>) => {
           return (
             <Renderer
               key={schema.id}
-              schema={schema}
+              schema={drawn}
               basePdf={basePdf}
               value={value}
               onChangeHoveringSchemaId={onChangeHoveringSchemaId}

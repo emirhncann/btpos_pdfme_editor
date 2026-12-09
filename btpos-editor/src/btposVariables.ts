@@ -1,3 +1,10 @@
+import {
+  PAYMENT_LIST_COLUMNS,
+  PAYMENT_LIST_SAMPLE,
+  VAT_GROUP_COLUMNS,
+  VAT_GROUP_SAMPLE,
+} from '@pdfme/schemas';
+
 /**
  * Metin yer tutucuları pdfme ifadesi olarak çözülür.
  * `{sales.receipt_no}` için girdi `{ sales: { receipt_no: "000123" } }` olmalıdır.
@@ -10,6 +17,9 @@ export type VariableEntry = {
   label: string;
   kind: VariableKind;
   example?: string;
+  columns?: readonly string[];
+  hint?: string;
+  sample?: string[][];
 };
 
 export type VariableGroup = {
@@ -17,6 +27,9 @@ export type VariableGroup = {
   label: string;
   variables: VariableEntry[];
 };
+
+const PAYMENT_LINES_HINT =
+  'Ad solda, tutar sağda görünsün isterseniz iki metin alanını aynı hizada yan yana koyun. Alanları tek satır yüksekliğinde bırakın; kasa satır sayısına göre uzatır ve alttaki öğeleri kaydırır.';
 
 export const BTPOS_VARIABLES: VariableGroup[] = [
   {
@@ -63,16 +76,42 @@ export const BTPOS_VARIABLES: VariableGroup[] = [
     variables: [
       {
         key: 'vat_groups',
-        label: 'KDV oranına göre gruplar',
+        label: 'KDV grupları (matrah)',
         kind: 'table',
-        example: '[["%1","10.00","0.10"],["%10","15.00","1.50"],["%20","30.00","6.00"]]',
+        columns: VAT_GROUP_COLUMNS,
+        hint: 'Tablo alanının adı "vat_groups" ile başlamalı.',
+        sample: VAT_GROUP_SAMPLE,
+        example: JSON.stringify(VAT_GROUP_SAMPLE),
       },
+    ],
+  },
+  {
+    table: 'sale_vat',
+    label: 'KDV kırılımı',
+    variables: [
+      { key: 'sale_vat.base_20', label: '%20 grubu matrah', kind: 'text', example: '250,00' },
+      { key: 'sale_vat.rate_20', label: '%20 grubu KDV', kind: 'text', example: '50,00' },
+      { key: 'sale_vat.total', label: 'Toplam KDV', kind: 'text', example: '60,50' },
+      { key: 'sale_vat.total_20', label: '%20 grubu toplam (KDV dahil)', kind: 'text', example: '300,00' },
+      { key: 'sale_vat.total_10', label: '%10 grubu toplam', kind: 'text', example: '110,00' },
+      { key: 'sale_vat.total_1', label: '%1 grubu toplam', kind: 'text', example: '50,50' },
+      { key: 'sale_vat.total_0', label: '%0 grubu toplam', kind: 'text', example: '100,00' },
+      { key: 'sale_vat.base_total', label: 'Toplam matrah', kind: 'text', example: '400,00' },
     ],
   },
   {
     table: 'sale_payments',
     label: 'Ödemeler (Tablo)',
     variables: [
+      {
+        key: 'payment_list',
+        label: 'Ödeme yöntemleri',
+        kind: 'table',
+        columns: PAYMENT_LIST_COLUMNS,
+        hint: 'Tablo alanının adı "payment_list" ile başlamalı.',
+        sample: PAYMENT_LIST_SAMPLE,
+        example: JSON.stringify(PAYMENT_LIST_SAMPLE),
+      },
       {
         key: 'sale_payments_table',
         label: 'Ödeme yöntemleri listesi',
@@ -82,6 +121,34 @@ export const BTPOS_VARIABLES: VariableGroup[] = [
       { key: 'sale_payments.method',        label: 'Ödeme Yöntemi (tek)', kind: 'text', example: 'Kredi Kartı' },
       { key: 'sale_payments.amount',        label: 'Ödeme Tutarı (tek)',  kind: 'text', example: '104.68' },
       { key: 'sale_payments.acquirer_name', label: 'Banka Adı',           kind: 'text', example: 'Akbank' },
+      { key: 'sale_payments.cash_amount',   label: 'Nakit (satış kaydı)', kind: 'text', example: '100,00' },
+      { key: 'sale_payments.card_amount',   label: 'Kart (satış kaydı)',  kind: 'text', example: '200,00' },
+      { key: 'sale_payments.cash_total',    label: 'Nakit toplamı',       kind: 'text', example: '100,00' },
+      { key: 'sale_payments.card_total',    label: 'Kart toplamı',        kind: 'text', example: '200,00' },
+      { key: 'sale_payments.other_amount',  label: 'Diğer ödemeler (yemek kartı vb.)', kind: 'text', example: '60,00' },
+      { key: 'sale_payments.open_account_amount', label: 'Açık hesap',    kind: 'text', example: '150,00' },
+      { key: 'sale_payments.payment_count', label: 'Ödeme satırı sayısı', kind: 'text', example: '4' },
+      {
+        key: 'sale_payments.list',
+        label: 'Ödemeler (alt alta)',
+        kind: 'text',
+        example: 'Nakit: 100,00\nKart (Ziraat): 200,00\nAçık Hesap: 150,00',
+        hint: PAYMENT_LINES_HINT,
+      },
+      {
+        key: 'sale_payments.list_names',
+        label: 'Ödeme adları (alt alta)',
+        kind: 'text',
+        example: 'Nakit\nKart (Ziraat)\nAçık Hesap',
+        hint: PAYMENT_LINES_HINT,
+      },
+      {
+        key: 'sale_payments.list_amounts',
+        label: 'Ödeme tutarları (alt alta)',
+        kind: 'text',
+        example: '100,00\n200,00\n150,00',
+        hint: PAYMENT_LINES_HINT,
+      },
     ],
   },
   {

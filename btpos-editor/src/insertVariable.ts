@@ -8,6 +8,9 @@ export interface BtposVariable {
   label: string;
   kind: 'text' | 'table' | string;
   example?: string;
+  columns?: readonly string[];
+  hint?: string;
+  sample?: string[][];
 }
 
 type SchemaLike = {
@@ -27,7 +30,8 @@ type PluginLike = { propPanel?: { defaultSchema?: Record<string, unknown> } };
 type PluginsLike = Record<string, PluginLike | undefined>;
 
 const TABLE_HEADS: Record<string, string[]> = {
-  vat_groups: ['KDV', 'Matrah', 'Tutar'],
+  vat_groups: ['KDV %', 'Matrah', 'KDV', 'Toplam'],
+  payment_list: ['Ödeme', 'Tutar', 'Banka'],
   sale_payments_table: ['Ödeme', 'Tutar'],
 };
 
@@ -117,17 +121,20 @@ export function buildVariableSchema(
       } as SchemaLike;
     }
     const base = defaultByType(plugins, 'table') ?? { type: 'table' };
-    let rows: unknown = [];
-    try {
-      rows = JSON.parse(String(v.example ?? '[]').replace(/,\s*\.\.\.\s*]$/, ']'));
-    } catch {
-      rows = [];
+    let rows: unknown = Array.isArray(v.sample) ? v.sample : [];
+    if (!Array.isArray(v.sample)) {
+      try {
+        rows = JSON.parse(String(v.example ?? '[]').replace(/,\s*\.\.\.\s*]$/, ']'));
+      } catch {
+        rows = [];
+      }
     }
     const firstRow = Array.isArray(rows) && Array.isArray(rows[0]) ? (rows[0] as unknown[]) : [];
-    const head = TABLE_HEADS[v.key] ?? firstRow.map((_, i) => `Sütun ${i + 1}`);
+    const head = v.columns?.length ? [...v.columns] : TABLE_HEADS[v.key] ?? firstRow.map((_, i) => `Sütun ${i + 1}`);
     const cols = Math.max(1, head.length);
     const pct = Math.floor(1000 / cols) / 10;
-    const height = 12;
+    const rowCount = Array.isArray(rows) ? rows.length : 1;
+    const height = Math.max(12, 6 + rowCount * 4);
     return {
       ...base,
       type: 'table',

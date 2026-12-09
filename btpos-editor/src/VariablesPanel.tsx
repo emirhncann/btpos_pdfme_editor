@@ -127,9 +127,17 @@ export function VariablesPanel({ onInsert }: { onInsert: (v: BtposVariable) => v
                         <span style={{ color: '#2563eb', fontWeight: 700, marginRight: 6 }}>＋</span>
                         {v.label}
                       </div>
-                      <div style={{ fontSize: 11, color: note ? '#15803d' : '#9ca3af', marginTop: 2 }}>
-                        {note ?? v.example}
+                      {v.columns && v.columns.length > 0 && (
+                        <div style={{ fontSize: 11, color: '#6b7280', marginTop: 2 }}>
+                          Sütunlar: {v.columns.join(' · ')}
+                        </div>
+                      )}
+                      <div style={{ fontSize: 11, color: note ? '#15803d' : '#9ca3af', marginTop: 2, whiteSpace: 'pre-line' }}>
+                        {note ?? (v.kind === 'table' ? (v.hint ?? v.example) : v.example)}
                       </div>
+                      {!note && v.kind !== 'table' && v.hint && (
+                        <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>{v.hint}</div>
+                      )}
                     </button>
                     <button
                       type="button"

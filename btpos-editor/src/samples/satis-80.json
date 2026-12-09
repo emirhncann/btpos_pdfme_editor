@@ -216,27 +216,29 @@
       {
         "name": "vat_groups",
         "type": "table",
-        "content": "[[\"%1\",\"10.00\",\"0.10\"],[\"%10\",\"15.00\",\"1.50\"],[\"%20\",\"30.00\",\"6.00\"]]",
+        "content": "[[\"%0\",\"100,00\",\"0,00\",\"100,00\"],[\"%1\",\"50,00\",\"0,50\",\"50,50\"],[\"%10\",\"100,00\",\"10,00\",\"110,00\"],[\"%20\",\"250,00\",\"50,00\",\"300,00\"]]",
         "position": {
           "x": 4,
           "y": 60
         },
         "width": 72,
-        "height": 18,
+        "height": 22,
         "rotate": 0,
         "opacity": 1,
         "readOnly": false,
         "showHead": true,
         "repeatHead": false,
         "head": [
-          "KDV",
+          "KDV %",
           "Matrah",
-          "KDV Tutarı"
+          "KDV",
+          "Toplam"
         ],
         "headWidthPercentages": [
-          20,
-          40,
-          40
+          22,
+          26,
+          26,
+          26
         ],
         "tableStyles": {
           "borderColor": "#000000",
@@ -292,7 +294,8 @@
         "columnStyles": {
           "alignment": {
             "1": "right",
-            "2": "right"
+            "2": "right",
+            "3": "right"
           }
         },
         "required": false
@@ -303,7 +306,7 @@
         "content": "",
         "position": {
           "x": 4,
-          "y": 80
+          "y": 84
         },
         "width": 72,
         "height": 0.3,
@@ -319,7 +322,7 @@
         "content": "Ara Toplam:   {sales.subtotal} TL",
         "position": {
           "x": 4,
-          "y": 82
+          "y": 86
         },
         "width": 72,
         "height": 5,
@@ -343,7 +346,7 @@
         "content": "İskonto:   {sales.discount_amount} TL",
         "position": {
           "x": 4,
-          "y": 87
+          "y": 91
         },
         "width": 72,
         "height": 5,
@@ -367,7 +370,7 @@
         "content": "TOPLAM:   {sales.total_amount} TL",
         "position": {
           "x": 4,
-          "y": 93
+          "y": 97
         },
         "width": 72,
         "height": 7,
@@ -391,7 +394,7 @@
         "content": "Ödenecek:   {sales.net_amount} TL",
         "position": {
           "x": 4,
-          "y": 101
+          "y": 105
         },
         "width": 72,
         "height": 6,
@@ -415,7 +418,7 @@
         "content": "Ödeme: {sales.payment_type}",
         "position": {
           "x": 4,
-          "y": 108
+          "y": 112
         },
         "width": 72,
         "height": 5,
@@ -439,7 +442,7 @@
         "content": "",
         "position": {
           "x": 4,
-          "y": 114
+          "y": 118
         },
         "width": 72,
         "height": 0.3,
@@ -455,7 +458,7 @@
         "content": "Bizi tercih ettiğiniz için teşekkürler!",
         "position": {
           "x": 4,
-          "y": 116
+          "y": 120
         },
         "width": 72,
         "height": 6,

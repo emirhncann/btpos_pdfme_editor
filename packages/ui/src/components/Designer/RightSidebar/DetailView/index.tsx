@@ -10,6 +10,7 @@ import type {
   Schema,
 } from '@pdfme/common';
 import { isBlankPdf } from '@pdfme/common';
+import { LIST_SOURCE_LABEL, listSourceOfField } from '@pdfme/schemas';
 import { TEXT_OVERFLOW_EXPAND, TEXT_OVERFLOW_VISIBLE } from '@pdfme/schemas/texts';
 import type { SidebarProps } from '../../../../types.js';
 import { Menu } from 'lucide-react';
@@ -536,6 +537,11 @@ const DetailView = (props: DetailViewProps) => {
           Öndeki öğe diğerlerinin üstünde çizilir.
         </div>
       </div>
+      {(activeSchema.type === 'table' || activeSchema.type === 'product-list') && (
+        <div style={{ color: '#6b7280', fontSize: 12, padding: '8px 16px 0' }}>
+          Kasada basılacak liste: <strong>{LIST_SOURCE_LABEL[listSourceOfField(activeSchema.name)]}</strong>
+        </div>
+      )}
       {activeSchema.readOnly &&
         (activeSchema.type === 'text' || activeSchema.type === 'multiVariableText') &&
         (activeSchema.content || '').includes('{') && (

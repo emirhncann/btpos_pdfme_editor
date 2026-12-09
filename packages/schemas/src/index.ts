@@ -53,6 +53,25 @@ export {
 } from './btposBarcodeAuto.js';
 export { BTPOS_FONTS } from './btposFonts.js';
 export {
+  LIST_SOURCES,
+  LIST_SOURCE_LABEL,
+  VAT_GROUP_COLUMNS,
+  VAT_GROUP_SAMPLE,
+  PAYMENT_LIST_COLUMNS,
+  PAYMENT_LIST_SAMPLE,
+  SALE_ITEM_SAMPLE,
+  listSourceOfField,
+  sampleListContent,
+  sampleRowsForList,
+  type ListSource,
+} from './btposListSources.js';
+export {
+  growMultilineTextFields,
+  neededHeightMm,
+  textLineCount,
+  type GrowSchema,
+} from './btposGrowText.js';
+export {
   DEFAULT_PRODUCT_COLUMNS,
   toTableCompatible,
   type ProductColumn,
