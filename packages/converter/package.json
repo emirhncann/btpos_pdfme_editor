@@ -1,6 +1,6 @@
 {
   "name": "@pdfme/converter",
-  "version": "6.2.4-btpos.4",
+  "version": "6.2.4-btpos.5",
   "description": "TypeScript base PDF generator and React base UI. Open source, developed by the community, and completely free to use under the MIT license!",
   "keywords": [
     "pdf",
@@ -56,16 +56,16 @@
   },
   "dependencies": {
     "@napi-rs/canvas": "^0.1.100",
-    "@pdfme/common": "6.2.4-btpos.4",
-    "@pdfme/pdf-lib": "6.2.4-btpos.4",
+    "@pdfme/common": "6.2.4-btpos.5",
+    "@pdfme/pdf-lib": "6.2.4-btpos.5",
     "pdfjs-dist": "^5.7.284",
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
     "unified": "^11.0.5"
   },
   "devDependencies": {
-    "@pdfme/generator": "6.2.4-btpos.4",
-    "@pdfme/schemas": "6.2.4-btpos.4",
+    "@pdfme/generator": "6.2.4-btpos.5",
+    "@pdfme/schemas": "6.2.4-btpos.5",
     "@types/mdast": "^4.0.4"
   }
 }

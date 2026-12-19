@@ -16,6 +16,14 @@ export const previewPdf = async (template: Template, font: Font) => {
   const sample = buildSampleData();
   const [input] = getInputFromTemplate(copy);
   const inputs: Record<string, unknown> = { ...input, ...sample };
+  // Alan adı bir değişken anahtarıysa (product.barcode, sales.pavo_link) örnek değeri kullan.
+  const flatSample: Record<string, string> = {};
+  for (const [group, vals] of Object.entries(sample)) {
+    for (const [field, value] of Object.entries(vals)) flatSample[`${group}.${field}`] = value;
+  }
+  for (const field of copy.schemas.flat()) {
+    if (flatSample[field.name] !== undefined) inputs[field.name] = flatSample[field.name];
+  }
   const roll = isBlankPdf(copy.basePdf) && isThermalRollPdf(copy.basePdf);
   if (roll) {
     for (const page of copy.schemas) {

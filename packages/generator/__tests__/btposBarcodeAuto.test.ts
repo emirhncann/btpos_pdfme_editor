@@ -41,6 +41,33 @@ describe('otomatik barkod uyarıları', () => {
     expect(collectWarnings).toEqual(barcodeWarningsOf(pdf));
   });
 
+  test('boş QR ve boş otomatik barkod hata fırlatmadan çizilmez', async () => {
+    const qr = await generate({
+      template: {
+        basePdf: { width: 50, height: 30, padding: [0, 0, 0, 0] },
+        schemas: [[{
+          name: 'sales.pavo_link',
+          type: 'qrcode',
+          content: '',
+          position: { x: 2, y: 2 },
+          width: 25,
+          height: 25,
+          backgroundColor: '#ffffff',
+          barColor: '#000000',
+        }]],
+      },
+      inputs: [{ 'sales.pavo_link': '' }],
+      plugins: btposPlugins,
+    });
+    const barcode = await generate({
+      template: label('btposBarcodeAuto', 30),
+      inputs: [{ 'product.barcode': '' }],
+      plugins: btposPlugins,
+    });
+    expect(qr.length).toBeGreaterThan(100);
+    expect(barcode.length).toBeGreaterThan(100);
+  });
+
   test('eski ean13 alanında harfli kod Code128 olarak çizilir', async () => {
     const empty = await generate({
       template: label('ean13', 30),

@@ -139,6 +139,25 @@ export function VariablesPanel({ onInsert }: { onInsert: (v: BtposVariable) => v
                         <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>{v.hint}</div>
                       )}
                     </button>
+                    {v.qrShortcut && (
+                      <button
+                        type="button"
+                        onClick={() => insert({ ...v, insertAs: 'qr' })}
+                        title="QR olarak ekle"
+                        style={{
+                          border: 0,
+                          borderLeft: '1px solid #f3f4f6',
+                          background: '#fff',
+                          color: '#2563eb',
+                          padding: '0 8px',
+                          cursor: 'pointer',
+                          fontSize: 11,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        QR olarak ekle
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => copy(v)}

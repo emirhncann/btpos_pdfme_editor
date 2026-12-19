@@ -62,6 +62,8 @@ const drawResolvedPdf = async (arg: PDFRenderProps<BarcodeSchema>) => {
 
 export const pdfRender = async (arg: PDFRenderProps<BarcodeSchema>) => {
   const { value, schema, pdfDoc, _cache } = arg;
+  // Boş QR / barkod fişi düşürmez; alan boş kalır.
+  if (!value) return;
   if (isResolvedBarcodeType(schema.type)) {
     await drawResolvedPdf(arg);
     return;

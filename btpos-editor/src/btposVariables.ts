@@ -20,6 +20,8 @@ export type VariableEntry = {
   columns?: readonly string[];
   hint?: string;
   sample?: string[][];
+  /** Panelde "QR olarak ekle" kısayolu. */
+  qrShortcut?: boolean;
 };
 
 export type VariableGroup = {
@@ -42,6 +44,23 @@ export const BTPOS_VARIABLES: VariableGroup[] = [
       { key: 'sales.cashier_name',     label: 'Kasiyer Adı',         kind: 'text', example: 'Ali Veli' },
       { key: 'sales.customer_name',    label: 'Müşteri Adı',         kind: 'text', example: 'Ahmet Yılmaz' },
       { key: 'sales.customer_code',    label: 'Müşteri Kodu',        kind: 'text', example: 'C001' },
+    ],
+  },
+  {
+    table: 'sales_pavo',
+    label: 'Satış — Pavo',
+    variables: [
+      {
+        key: 'sales.pavo_link',
+        label: 'Pavo satış sorgulama linki (QR için)',
+        kind: 'text',
+        example: 'https://pdemo.overtech.com.tr/Fmbv6jHhqA',
+        hint: 'QR alanı ekleyin ve alanın adını sales.pavo_link yapın.',
+        qrShortcut: true,
+      },
+      { key: 'sales.pavo_sale_number', label: 'Pavo satış no', kind: 'text', example: 'Fmbv6jHhqA' },
+      { key: 'sales.pavo_invoice_no', label: 'e-Arşiv / e-Fatura no', kind: 'text', example: 'UXI2026000000870' },
+      { key: 'sales.pavo_document_type', label: 'Belge türü', kind: 'text', example: 'E-Arşiv' },
     ],
   },
   {

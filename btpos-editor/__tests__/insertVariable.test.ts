@@ -27,6 +27,18 @@ const plugins = {
       },
     },
   },
+  'QR Kod': {
+    propPanel: {
+      defaultSchema: {
+        type: 'qrcode',
+        name: '',
+        content: 'https://pdfme.com/',
+        position: { x: 0, y: 0 },
+        width: 30,
+        height: 30,
+      },
+    },
+  },
   'EAN-13': {
     propPanel: {
       defaultSchema: {
@@ -216,6 +228,26 @@ describe('insertVariable', () => {
     expect(added.content).toBe('8690000000012');
     expect(added.width).toBe(40);
     expect(added.position.x).toBe(5);
+  });
+
+  test('QR kısayolu 25 mm kare ve adı sales.pavo_link olan alan ekler', () => {
+    const { template, name } = insertVariable(
+      blank(),
+      {
+        key: 'sales.pavo_link',
+        label: 'Pavo',
+        kind: 'text',
+        example: 'https://pdemo.overtech.com.tr/Fmbv6jHhqA',
+        insertAs: 'qr',
+      },
+      plugins,
+    );
+    const added = template.schemas[0][1] as typeof template.schemas[0][1] & { content: string };
+    expect(name).toBe('sales.pavo_link');
+    expect(added.type).toBe('qrcode');
+    expect(added.width).toBe(25);
+    expect(added.height).toBe(25);
+    expect(added.content).toBe('https://pdemo.overtech.com.tr/Fmbv6jHhqA');
   });
 
   test('orijinal şablonu değiştirmez', () => {

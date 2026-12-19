@@ -11,6 +11,7 @@ export interface BtposVariable {
   columns?: readonly string[];
   hint?: string;
   sample?: string[][];
+  insertAs?: 'qr';
 }
 
 type SchemaLike = {
@@ -90,6 +91,20 @@ export function buildVariableSchema(
 ): SchemaLike {
   const box = pageBox(template.basePdf);
   const contentWidth = Math.max(10, box.width - box.left - box.right);
+
+  if (v.insertAs === 'qr') {
+    const base = defaultByType(plugins, 'qrcode') ?? { type: 'qrcode' };
+    const size = 25;
+    return {
+      ...base,
+      type: 'qrcode',
+      name: uniqueName(template, v.key),
+      content: v.example || '',
+      position: placeBelow(template, pageIndex, size),
+      width: size,
+      height: size,
+    } as SchemaLike;
+  }
 
   if (v.key === 'product.barcode') {
     const base = defaultByLabel(plugins, AUTO_BARCODE_PLUGIN) ?? defaultByType(plugins, 'ean13') ?? { type: 'ean13' };
