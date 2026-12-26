@@ -6,6 +6,7 @@ import {
   DEFAULT_BARCODE_INCLUDETEXT,
 } from './constants.js';
 import { DEFAULT_OPACITY, HEX_COLOR_PATTERN } from '../constants.js';
+import { renderQrCenterWidget } from './qrCenterWidget.js';
 
 const defaultColors = {
   backgroundColor: DEFAULT_BARCODE_BG_COLOR,
@@ -28,6 +29,10 @@ const barcodeDefaults: { defaultSchema: BarcodeSchema }[] = [
       height: 30,
       rotate: 0,
       opacity: DEFAULT_OPACITY,
+      centerImage: '',
+      centerImageSize: 20,
+      centerImagePadding: 1,
+      errorCorrection: 'M',
     },
   },
   {
@@ -243,7 +248,18 @@ export const getPropPanelByBarcodeType = (barcodeType: string): PropPanel<Barcod
             },
           }
         : {}),
+      ...(barcodeType === 'qrcode'
+        ? {
+            centerImage: {
+              title: 'Ortadaki resim',
+              type: 'string',
+              widget: 'QrCenterImage',
+              span: 24,
+            },
+          }
+        : {}),
     }),
+    ...(barcodeType === 'qrcode' ? { widgets: { QrCenterImage: renderQrCenterWidget } } : {}),
     ...defaults,
   };
 };

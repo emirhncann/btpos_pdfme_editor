@@ -1,6 +1,6 @@
 {
   "name": "@pdfme/common",
-  "version": "6.2.4-btpos.5",
+  "version": "6.2.4-btpos.7",
   "description": "TypeScript base PDF generator and React base UI. Open source, developed by the community, and completely free to use under the MIT license!",
   "keywords": [
     "pdf",
@@ -48,7 +48,7 @@
     "test": "vitest run --config ../../vitest.config.ts"
   },
   "dependencies": {
-    "@pdfme/pdf-lib": "6.2.4-btpos.5",
+    "@pdfme/pdf-lib": "6.2.4-btpos.7",
     "acorn": "^8.16.0",
     "buffer": "^6.0.3",
     "zod": "^4.4.3"

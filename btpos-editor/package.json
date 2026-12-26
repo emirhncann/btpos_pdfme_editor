@@ -1,6 +1,6 @@
 {
   "name": "btpos-editor",
-  "version": "6.2.4-btpos.5",
+  "version": "6.2.4-btpos.7",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,10 +9,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@pdfme/common": "6.2.4-btpos.5",
-    "@pdfme/generator": "6.2.4-btpos.5",
-    "@pdfme/schemas": "6.2.4-btpos.5",
-    "@pdfme/ui": "6.2.4-btpos.5",
+    "@pdfme/common": "6.2.4-btpos.7",
+    "@pdfme/generator": "6.2.4-btpos.7",
+    "@pdfme/schemas": "6.2.4-btpos.7",
+    "@pdfme/ui": "6.2.4-btpos.7",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"
   },

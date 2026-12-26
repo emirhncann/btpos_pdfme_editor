@@ -11,6 +11,8 @@ import {
   resolveSymbology,
 } from '../btposBarcodeAuto.js';
 import type { BarcodeTypes } from './types.js';
+import { qrVectorPath } from './pdfRender.js';
+import { centerHole, createQrMatrix, qrCenterLayout, qrEccOf } from './qrCenter.js';
 
 const fullSize = { width: '100%', height: '100%' };
 
@@ -98,11 +100,93 @@ export const uiRender = async (arg: UIRenderProps<BarcodeSchema>) => {
   try {
     if (!validateBarcodeInput(schema.type, value))
       throw new Error('[@pdfme/schemas/barcodes] Invalid barcode input');
+    if (schema.type === 'qrcode') {
+      await paintQr(container, schema, value);
+      return;
+    }
     const imgElm = await createBarcodeImageElm(schema, value);
     container.appendChild(imgElm);
   } catch (err) {
     console.error(`[@pdfme/ui] ${String(err)}`);
     container.appendChild(createErrorElm());
+  }
+};
+
+const thermalDataUrl = (src: string): Promise<string> =>
+  new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width || 1;
+      canvas.height = img.height || 1;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(src);
+        return;
+      }
+      ctx.drawImage(img, 0, 0);
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      for (let i = 0; i < pixels.data.length; i += 4) {
+        const gray = pixels.data[i] * 0.299 + pixels.data[i + 1] * 0.587 + pixels.data[i + 2] * 0.114;
+        const bit = gray < 160 ? 0 : 255;
+        pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = bit;
+      }
+      ctx.putImageData(pixels, 0, 0);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = () => resolve(src);
+    img.src = src;
+  });
+
+const paintQr = async (container: HTMLDivElement, schema: BarcodeSchema, value: string) => {
+  const ecc = qrEccOf(schema);
+  const qr = createQrMatrix(value, ecc);
+  const n = qr.modules.size;
+  const layout = schema.centerImage
+    ? qrCenterLayout(n, schema.centerImageSize, schema.centerImagePadding)
+    : null;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', '100%');
+  svg.style.display = 'block';
+  const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  bg.setAttribute('width', String(n));
+  bg.setAttribute('height', String(n));
+  bg.setAttribute('fill', schema.backgroundColor || '#ffffff');
+  svg.appendChild(bg);
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', qrVectorPath(qr.modules, n, n, false, layout ? centerHole(layout) : undefined));
+  path.setAttribute('fill', schema.barColor || '#000000');
+  svg.appendChild(path);
+  if (layout && schema.centerImage) {
+    const href = schema.centerImageThermal ? await thermalDataUrl(schema.centerImage) : schema.centerImage;
+    const image = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+    const origin = layout.start + layout.pad;
+    image.setAttribute('href', href);
+    image.setAttribute('x', String(origin));
+    image.setAttribute('y', String(origin));
+    image.setAttribute('width', String(layout.inner));
+    image.setAttribute('height', String(layout.inner));
+    image.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    svg.appendChild(image);
+  }
+  container.style.position = 'relative';
+  container.appendChild(svg);
+  if (layout?.shrunk) {
+    const badge = document.createElement('div');
+    badge.textContent = '⚠';
+    badge.title = 'Logo karesi küçültüldü; QR okunabilirliği için alan %20 ile sınırlı.';
+    Object.assign(badge.style, {
+      position: 'absolute',
+      top: '0',
+      right: '1px',
+      color: '#dc2626',
+      fontSize: '11px',
+      lineHeight: '1',
+      pointerEvents: 'none',
+    });
+    container.appendChild(badge);
   }
 };
 
